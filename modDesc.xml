@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<modDesc descVersion="105">
+  <author>NX Modding</author>	
+  <version>1.0.0.0</version>
+
+  <title>
+    <en>NX Tenant Farmer</en>
+  </title>
+
+  <description>
+    <en><![CDATA[
+Tenant Farmer System for Farming Simulator 25
+]]></en>
+
+  </description>
+
+  <iconFilename>icon_TenantFarmer.dds</iconFilename>
+  <l10n filenamePrefix="languages/l10n" />
+  <multiplayer supported="true"/>	
+  <extraSourceFiles>	
+    <sourceFile filename="NXTenantSystem.lua" />
+  </extraSourceFiles>
+</modDesc>

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUIProfiles>
+    <Presets>
+        <Preset name="colorMainUI" value="0.0227 0.5346 0.8519 1.0"/>
+        <Preset name="colorWhite" value="1 1 1 1"/>
+        <Preset name="colorGrayHeader" value="0.4 0.4 0.4 1"/>
+        <Preset name="colorListHeaderBackground" value="0 0 0 0.35" />
+    </Presets>
+
+    <!-- Menu Header Icon -->
+    <Profile name="ingameMenuNXTenantFarmerMenuHeaderIcon" extends="baseReference" with="anchorMiddleCenter">
+        <size value="50px 50px" />
+        <imageSliceId value="gui.icon_ingameMenu_animals" />
+        <imageColor value="$preset_fs25_colorMainDark" />
+    </Profile>
+
+    <!-- Header Styles -->
+    <Profile name="ingameMenuNXTenantFarmerHeader" extends="baseReference">
+        <size value="155px 32px" />
+        <imageColor value="0 0 0 0" />
+        <textFocusedColor value="$preset_fs25_colorMainHighlight" />
+        <textHighlightedColor value="$preset_fs25_colorMainHighlight" />
+        <textSize value="16px" />
+        <textBold value="true" />
+        <textUpperCase value="true" />
+        <textColor value="$preset_colorWhite_50" />
+        <textAlignment value="left" />
+        <textDisabledColor value="$preset_colorDisabled" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerHeaderBright" extends="ingameMenuNXTenantFarmerHeader">
+        <textColor value="$preset_colorWhite" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerHeaderRight" extends="baseReference">
+        <size value="155px 32px" />
+        <imageColor value="0 0 0 0" />
+        <textFocusedColor value="$preset_fs25_colorMainHighlight" />
+        <textHighlightedColor value="$preset_fs25_colorMainHighlight" />
+        <textSize value="16px" />
+        <textBold value="true" />
+        <textUpperCase value="true" />
+        <textColor value="$preset_colorWhite_50" />
+        <textAlignment value="right" />
+        <textDisabledColor value="$preset_colorDisabled" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerHeaderRightBright" extends="ingameMenuNXTenantFarmerHeaderRight">
+        <textColor value="$preset_colorWhite" />
+    </Profile>
+
+    <!-- List Styles -->
+    <Profile name="ingameMenuNXTenantFarmerList" extends="emptyPanel" with="anchorStretchingYLeft pivotTopLeft">
+        <position value="0px -40px" />
+        <absoluteSizeOffset value="0px 80px" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerListItem" extends="baseReference" with="anchorTopStretchingX alternating">
+        <height value="32px"/>
+        <imageColor value="$preset_fs25_colorGrey" />
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight" />
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50" />
+    </Profile>
+
+    <!-- Row Cell Styles -->
+    <Profile name="ingameMenuNXTenantFarmerRowCellLeft" extends="baseReference" with="anchorStretchingYLeft">
+        <size value="155px 32px" />
+        <textBold value="false" />
+        <textSize value="15px" />
+        <textAlignment value="left" />
+        <textColor value="$preset_fs25_colorMainLight" />
+        <textSelectedColor value="$preset_fs25_colorMainDark" />
+        <textDisabledColor value="$preset_colorDisabled" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerRowCellLeftBright" extends="baseReference" with="anchorStretchingYLeft">
+        <size value="155px 32px" />
+        <textBold value="true" />
+        <textSize value="15px" />
+        <textAlignment value="left" />
+        <textColor value="$preset_fs25_colorMainLight" />
+        <textSelectedColor value="$preset_fs25_colorMainDark" />
+        <textDisabledColor value="$preset_colorDisabled" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerRowCellRight" extends="ingameMenuNXTenantFarmerRowCellLeft">
+        <textAlignment value="right" />
+    </Profile>
+
+    <!-- Slider Box -->
+    <Profile name="ingameMenuNXTenantFarmerListSliderBox" extends="fs25_listSliderBox" with="anchorTopStretchingX pivotTopRight">
+        <position value="28px -40px" />
+        <absoluteSizeOffset value="0px 80px" />
+    </Profile>
+
+    <!-- Footer Box -->
+    <Profile name="ingameMenuNXTenantFarmerFooterBox" extends="baseReference" with="anchorBottomStretchingX">
+        <size value="100% 50px"/>
+    </Profile>
+
+    <!-- Dialog Styles -->
+    <Profile name="nxTenantFarmerDialogFrame" extends="fs25_dialogBg">
+        <size value="700px 850px"/>
+    </Profile>
+
+    <!-- Dialog List Styles -->
+    <Profile name="nxTenantFarmerDialogList" extends="baseReference">
+        <size value="610px 260px"/>
+        <imageColor value="0.2 0.2 0.2 1"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogListItem" extends="baseReference">
+        <height value="50px"/>
+        <width value="610px"/>
+        <imageColor value="0.15 0.15 0.15 1" />
+        <imageSelectedColor value="0.0227 0.5346 0.8519 1" />
+        <imageHighlightedColor value="0.0227 0.5346 0.8519 0.8" />
+        <imageFocusedColor value="0.0227 0.5346 0.8519 1" />
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogHeaderCell" extends="baseReference">
+        <textSize value="14px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="left"/>
+        <textUpperCase value="true"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogCellLeft" extends="baseReference">
+        <textBold value="false"/>
+        <textSize value="14px"/>
+        <textAlignment value="left"/>
+        <textColor value="$preset_colorWhite"/>
+        <textSelectedColor value="$preset_fs25_colorMainDark"/>
+        <textHighlightedColor value="$preset_fs25_colorMainDark"/>
+        <textFocusedColor value="$preset_fs25_colorMainDark"/>
+        <textVerticalAlignment value="center"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogLabel" extends="baseReference">
+        <textSize value="16px"/>
+        <textBold value="false"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="left"/>
+        <size value="180px 25px"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogValue" extends="baseReference">
+        <textSize value="16px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_colorWhite"/>
+        <textAlignment value="left"/>
+        <size value="150px 25px"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogHeader" extends="baseReference">
+        <textSize value="18px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_colorWhite"/>
+        <textAlignment value="left"/>
+        <textUpperCase value="true"/>
+        <size value="640px 30px"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogSlider" extends="horizontalSlider">
+        <size value="400px 30px"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogButtonRow" extends="boxLayoutHorizontal">
+        <size value="640px 40px"/>
+        <flowDirection value="horizontal"/>
+        <wrapAround value="false"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogQuantityText" extends="baseReference">
+        <textSize value="28px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_colorWhite"/>
+        <textAlignment value="center"/>
+        <size value="100px 40px"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogTotalLabel" extends="baseReference">
+        <textSize value="20px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="left"/>
+        <textUpperCase value="true"/>
+        <size value="300px 30px"/>
+    </Profile>
+
+    <Profile name="nxTenantFarmerDialogTotalValue" extends="baseReference">
+        <textSize value="26px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_colorGreen"/>
+        <textAlignment value="right"/>
+        <size value="330px 30px"/>
+    </Profile>
+
+</GUIProfiles>

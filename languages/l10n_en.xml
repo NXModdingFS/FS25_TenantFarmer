@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<l10n>
+    <translationContributers>
+    </translationContributers>
+    
+    <texts>
+        <!-- Main Menu Title -->
+        <text name="ui_farmOverview" text="Tenant Farmer Co."/>
+        
+        <!-- Tab Names -->
+        <text name="ui_tab_fields" text="Field Manager"/>
+        <text name="ui_tab_rented_fields" text="Rent Manager"/>
+        
+        <!-- Balance Display -->
+        <text name="ui_balance" text="Balance"/>
+        
+        <!-- Column Headers - Field Overview Page -->
+        <text name="ui_header_field_num" text="Nr."/>
+        <text name="ui_header_owner" text="Owner"/>
+        <text name="ui_header_farmland_area" text="Farmland Area"/>
+        <text name="ui_header_field_area" text="Field Area"/>
+        <text name="ui_header_crop" text="Crop"/>
+        <text name="ui_header_crop_state" text="Crop State"/>
+        <text name="ui_header_actions" text="Actions"/>
+        
+        <!-- Footer - Field Page -->
+        <text name="ui_field_summary" text="SUMMARY"/>
+        <text name="ui_your_fields" text="Your Fields:"/>
+        <text name="ui_your_area" text="Your Area:"/>
+        <text name="ui_total_fields" text="Total Fields:"/>
+        <text name="ui_total_area" text="Total Area:"/>
+        
+        <!-- Column Headers - Rented Fields Page -->
+        <text name="ui_header_landlord" text="Landlord"/>
+        <text name="ui_header_rent_cost" text="Rent Cost"/>
+        <text name="ui_header_rent_period" text="Rent Period"/>
+        <text name="ui_header_rent_remaining" text="Time Remaining"/>
+        
+        <!-- Footer - Rented Fields Page (Placeholder) -->
+        <text name="ui_rented_fields_coming_soon" text="Rented Fields feature coming soon..."/>
+        
+        <!-- Common -->
+        <text name="ui_refresh" text="Refresh"/>
+        
+        <!-- Growth States (from base game) -->
+        <text name="ui_growthMapCut" text="Cut"/>
+        <text name="ui_growthMapWithered" text="Withered"/>
+        <text name="ui_growthMapGrowing" text="Growing"/>
+        <text name="ui_growthMapReadyToPrepareForHarvest" text="Ready to Prepare"/>
+        <text name="ui_growthMapReadyToHarvest" text="Ready to Harvest"/>
+        
+        <!-- Owner (from base game) -->
+        <text name="ownerYou" text="You"/>
+        <text name="ownerUnknown" text="Unknown"/>
+        
+    </texts>
+</l10n>
