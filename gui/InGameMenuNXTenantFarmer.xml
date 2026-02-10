@@ -149,7 +149,7 @@
 
 				<Text profile="ingameMenuNXTenantFarmerHeader" position="760px 0px" size="280px 32px" text="$l10n_ui_header_crop_state"/>
 
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1050px 0px" size="200px 32px" text="$l10n_ui_header_actions"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1050px 0px" size="200px 32px" text="$l10n_ui_header_lease_costs"/>
 
 				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
 
@@ -180,8 +180,8 @@
 					<!-- Crop State -->
 					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="760px 0px" size="280px 32px" name="leaseFieldCropState"/>
 
-					<!-- Warp action hint -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1050px 0px" size="200px 32px" name="leaseWarpAction" text="Double-click"/>
+					<!-- Lease Cost (will be populated by code) -->
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1050px 0px" size="200px 32px" name="leaseCost" textAlignment="center"/>
 
 				</ListItem>
 

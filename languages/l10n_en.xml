@@ -23,6 +23,7 @@
         <text name="ui_header_crop" text="Crop"/>
         <text name="ui_header_crop_state" text="Crop State"/>
         <text name="ui_header_actions" text="Actions"/>
+        <text name="ui_header_lease_costs" text="Lease Costs"/>
         
         <!-- Footer - Field Page -->
         <text name="ui_field_summary" text="SUMMARY"/>

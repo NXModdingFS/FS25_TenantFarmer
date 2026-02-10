@@ -6,12 +6,16 @@ NXTenantFarmer.debug = true
 
 source(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.lua")
 source(NXTenantFarmer.dir .. "scripts/FieldManager.lua")
+source(NXTenantFarmer.dir .. "scripts/LeaseManager.lua")
 
 
 function NXTenantFarmer:loadMap()
     if self.debug then
         print("--- NXTenantFarmer Loading")
     end
+
+    -- Initialize LeaseManager
+    self.leaseManager = LeaseManager:new()
 
     g_gui:loadProfiles(NXTenantFarmer.dir .. "gui/guiProfiles_NXTenantFarmer.xml")
 

@@ -442,6 +442,15 @@ function InGameMenuCombined:populateLeaseFieldCell(cell, index)
             iconAttr:setVisible(false)
         end
     end
+
+    -- Calculate and display lease cost
+    if NXTenantFarmer.leaseManager and entry.farmland.id then
+        local monthlyPrice = NXTenantFarmer.leaseManager:calculateLeasePrice(entry.farmland.id)
+        local formattedPrice = g_i18n:formatMoney(monthlyPrice, 0, true, true) .. "/mo"
+        safeSetText("leaseCost", formattedPrice)
+    else
+        safeSetText("leaseCost", "--")
+    end
 end
 
 function InGameMenuCombined:onListSelectionChanged(list, section, index)
