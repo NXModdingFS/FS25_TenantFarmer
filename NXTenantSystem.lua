@@ -5,6 +5,7 @@ NXTenantFarmer.modName = g_currentModName
 NXTenantFarmer.debug = true
 
 source(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.lua")
+source(NXTenantFarmer.dir .. "scripts/FieldManager.lua")
 
 
 function NXTenantFarmer:loadMap()
@@ -33,10 +34,10 @@ end
 
 function NXTenantFarmer.fixInGameMenu(frame, pageName, uvs, position, predicateFunc)
     local inGameMenu = g_gui.screenControllers[InGameMenu]
-    local pagePosition = 0
+    local pagePosition = position
 
     if NXTenantFarmer.debug then
-        print("--- NXTenantFarmer.fixInGameMenu")
+        print("--- NXTenantFarmer.fixInGameMenu at position: " .. tostring(position))
     end
 
     -- Remove to avoid warnings
@@ -44,22 +45,6 @@ function NXTenantFarmer.fixInGameMenu(frame, pageName, uvs, position, predicateF
         inGameMenu.controlIDs[v] = nil
     end
 
-    -- Find a suitable position in the menu (after Prices page if it exists)
-    for i = 1, #inGameMenu.pagingElement.elements do
-        local child = inGameMenu.pagingElement.elements[i]
-        if child == inGameMenu["pagePrices"] then
-            pagePosition = i + 1
-            if NXTenantFarmer.debug then
-                print("--- Found Prices page at position - "..tostring(i))
-            end
-            break
-        end
-    end
-
-    if pagePosition == 0 then
-        pagePosition = position
-    end
-    
     inGameMenu[pageName] = frame
     inGameMenu.pagingElement:addElement(inGameMenu[pageName])
     inGameMenu:exposeControlsAsFields(pageName)

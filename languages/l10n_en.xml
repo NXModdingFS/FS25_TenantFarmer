@@ -8,8 +8,9 @@
         <text name="ui_farmOverview" text="Tenant Farmer Co."/>
         
         <!-- Tab Names -->
-        <text name="ui_tab_fields" text="Field Manager"/>
-        <text name="ui_tab_rented_fields" text="Rent Manager"/>
+        <text name="ui_tab_fields" text="Owned Fields"/>
+        <text name="ui_tab_lease_manager" text="Lease Fields"/>
+        <text name="ui_tab_rented_fields" text="Tenant Manager"/>
         
         <!-- Balance Display -->
         <text name="ui_balance" text="Balance"/>
@@ -38,6 +39,13 @@
         
         <!-- Footer - Rented Fields Page (Placeholder) -->
         <text name="ui_rented_fields_coming_soon" text="Rented Fields feature coming soon..."/>
+
+        <!-- Footer - Lease Manager Page -->
+        <text name="ui_lease_summary" text="SUMMARY"/>
+        <text name="ui_lease_available_fields" text="Available:"/>
+        <text name="ui_lease_available_area" text="Available Area:"/>
+        <text name="ui_lease_npc_fields" text="NPC Fields:"/>
+        <text name="ui_lease_npc_area" text="NPC Area:"/>
         
         <!-- Common -->
         <text name="ui_refresh" text="Refresh"/>
