@@ -1,11 +1,7 @@
--- FieldManager.lua
--- Handles all field data fetching, processing, and sorting logic
--- Separates business logic from UI code
-
 FieldManager = {}
 FieldManager.debug = true
 
--- Initialize the manager
+
 function FieldManager:new()
     local instance = {
         farmlands = {},
@@ -21,11 +17,6 @@ function FieldManager:new()
     return instance
 end
 
--- ========================================
--- FIELD DATA FETCHING
--- ========================================
-
---- Fetch all fields owned by the current player
 function FieldManager:fetchPlayerFields()
     self.farmlands = {}
     
@@ -74,7 +65,7 @@ function FieldManager:fetchPlayerFields()
     return self.farmlands
 end
 
---- Fetch all fields NOT owned by the player (for lease manager)
+
 function FieldManager:fetchLeaseFields()
     self.leaseFields = {}
     
@@ -121,7 +112,6 @@ function FieldManager:fetchLeaseFields()
     return self.leaseFields
 end
 
---- Fetch rented fields (placeholder for future implementation)
 function FieldManager:fetchRentedFields()
     self.rentedFields = {}
     if FieldManager.debug then
@@ -129,10 +119,6 @@ function FieldManager:fetchRentedFields()
     end
     return self.rentedFields
 end
-
--- ========================================
--- FARM NAME AND COLOR HELPERS
--- ========================================
 
 function FieldManager:getFarmNameAndColor(thisFarmland)
     local ownerFarmId = thisFarmland.farmId
@@ -218,12 +204,6 @@ function FieldManager:getLeaseOwnerInfo(farmland)
     return farmName, farmColor, sectionName, sectionOrder
 end
 
--- ========================================
--- CROP INFO HELPER
--- ========================================
-
---- Get detailed crop information for a field entry
---- Returns: cropName, stateText, iconFilename
 function FieldManager:getCropInfo(entry)
     local cropName = entry.cropName or "--"
     local stateText = "--"
@@ -277,10 +257,6 @@ function FieldManager:getCropInfo(entry)
     
     return cropName, stateText, iconFile
 end
-
--- ========================================
--- SORTING FUNCTIONS
--- ========================================
 
 function FieldManager:applySorting()
     table.sort(self.farmlands, function(a, b)
@@ -394,7 +370,7 @@ function FieldManager:sortFieldsBy(column)
         self.sortAscending = not self.sortAscending
     else
         self.sortColumn = column
-        -- Default ascending for number and crop, descending for areas
+     
         if column == "farmlandArea" or column == "fieldArea" then
             self.sortAscending = false
         else
@@ -409,7 +385,7 @@ function FieldManager:sortLeaseFieldsBy(column)
         self.leaseSortAscending = not self.leaseSortAscending
     else
         self.leaseSortColumn = column
-        -- Default ascending for number, owner and crop, descending for areas
+    
         if column == "farmlandArea" or column == "fieldArea" then
             self.leaseSortAscending = false
         else
@@ -418,10 +394,6 @@ function FieldManager:sortLeaseFieldsBy(column)
     end
     self:applyLeaseSorting()
 end
-
--- ========================================
--- STATISTICS FUNCTIONS
--- ========================================
 
 function FieldManager:getFieldStatistics()
     local yourFields = 0
@@ -472,7 +444,6 @@ function FieldManager:getLeaseStatistics()
         npcArea = npcArea
     }
 end
-
 
 function FieldManager:getPlayerFields()
     return self.farmlands
