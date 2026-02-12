@@ -114,9 +114,20 @@ end
 
 function FieldManager:fetchRentedFields()
     self.rentedFields = {}
-    if FieldManager.debug then
-        print("--- fetchRentedFields called (placeholder - no data)")
+    
+    if not NXTenantFarmer.tenantManager then
+        if FieldManager.debug then
+            print("--- TenantManager not initialized")
+        end
+        return self.rentedFields
     end
+    
+    self.rentedFields = NXTenantFarmer.tenantManager:fetchTenantFields()
+    
+    if FieldManager.debug then
+        print("--- fetchRentedFields: Found " .. #self.rentedFields .. " tenant fields")
+    end
+    
     return self.rentedFields
 end
 

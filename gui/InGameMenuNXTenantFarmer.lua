@@ -54,11 +54,21 @@ function InGameMenuCombined.new(i18n, messageCenter)
             self:onLeaseFieldClicked()
         end
     }
+    
+    self.terminateLeaseButtonInfo = {
+        text = string.upper(g_i18n:getText("ui_terminate_lease") or "TERMINATE LEASE"),
+        inputAction = InputAction.MENU_ACTIVATE,
+        disabled = true,  -- Initially disabled, enabled only on Tenant Manager page with selection
+        callback = function()
+            self:onTerminateLeaseClicked()
+        end
+    }
 
     self:setMenuButtonInfo({
         self.backButtonInfo,
         self.refreshButtonInfo,
-        self.leaseButtonInfo
+        self.leaseButtonInfo,
+        self.terminateLeaseButtonInfo
     })
 
     if InGameMenuCombined.debug then
@@ -182,11 +192,17 @@ function InGameMenuCombined:updateSubCategoryPages(state)
     self.subCategoryTabs[state]:setSelected(true)
     self.subCategoryPaging.state = state
     
-    -- Enable/disable lease button based on current page
+    -- Enable/disable buttons based on current page
     if state == self.CATEGORIES.LEASE_MANAGER then
         self.leaseButtonInfo.disabled = false
+        self.terminateLeaseButtonInfo.disabled = true
+    elseif state == self.CATEGORIES.RENTED_FIELDS then
+        self.leaseButtonInfo.disabled = true
+        -- Terminate button enabled only if a field is selected
+        self.terminateLeaseButtonInfo.disabled = (self.selectedRentedFieldIndex == nil)
     else
         self.leaseButtonInfo.disabled = true
+        self.terminateLeaseButtonInfo.disabled = true
     end
     self:setMenuButtonInfoDirty()
     
@@ -196,6 +212,7 @@ function InGameMenuCombined:updateSubCategoryPages(state)
         self:updateFieldFooter()
     elseif state == self.CATEGORIES.RENTED_FIELDS then
         if self.rentedFieldsTable then self.rentedFieldsTable:reloadData() end
+        self:updateTenantFooter()
     elseif state == self.CATEGORIES.LEASE_MANAGER then
         if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
         self:updateLeaseFooter()
@@ -260,16 +277,38 @@ function InGameMenuCombined:updateLeaseFooter()
     local stats = self.fieldManager:getLeaseStatistics()
     
     if self.leaseAvailableCount then
-        self.leaseAvailableCount:setText(string.format("%d", stats.availableFields))
+        self.leaseAvailableCount:setText(string.format("%d", stats.availableCount))
     end
     if self.leaseAvailableArea then
         self.leaseAvailableArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.availableArea), g_i18n:getAreaUnit()))
     end
     if self.leaseNpcCount then
-        self.leaseNpcCount:setText(string.format("%d", stats.npcFields))
+        self.leaseNpcCount:setText(string.format("%d", stats.npcCount))
     end
     if self.leaseNpcArea then
         self.leaseNpcArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.npcArea), g_i18n:getAreaUnit()))
+    end
+end
+
+function InGameMenuCombined:updateTenantFooter()
+    if not NXTenantFarmer.tenantManager then
+        return
+    end
+    
+    local tenantFields = self.fieldManager:getRentedFields()
+    local stats = NXTenantFarmer.tenantManager:getTenantStatistics(tenantFields)
+    
+    if self.tenantFieldsCount then
+        self.tenantFieldsCount:setText(string.format("%d", stats.totalFields))
+    end
+    if self.tenantTotalArea then
+        self.tenantTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.totalArea), g_i18n:getAreaUnit()))
+    end
+    if self.tenantMonthlyRent then
+        self.tenantMonthlyRent:setText(g_i18n:formatMoney(stats.totalMonthlyRent, 0, true, true))
+    end
+    if self.tenantTotalPaid then
+        self.tenantTotalPaid:setText(g_i18n:formatMoney(stats.totalPaid, 0, true, true))
     end
 end
 
@@ -449,6 +488,103 @@ function InGameMenuCombined:onYesNoLeaseFarmland(accepted)
 end
 
 -- ========================================
+-- TERMINATE LEASE FUNCTIONS
+-- ========================================
+
+function InGameMenuCombined:onTerminateLeaseClicked()
+    if InGameMenuCombined.debug then
+        print("--- InGameMenuCombined:onTerminateLeaseClicked")
+    end
+    
+    -- Get the selected rented field
+    local index = self.selectedRentedFieldIndex
+    if not index then
+        InfoDialog.show(g_i18n:getText("ui_terminate_no_selection") or "Please select a leased field to terminate.")
+        return
+    end
+    
+    -- Get rented fields from TenantManager
+    local rentedFields = {}
+    if NXTenantFarmer.tenantManager then
+        rentedFields = NXTenantFarmer.tenantManager:fetchTenantFields()
+    end
+    
+    local entry = rentedFields[index]
+    
+    if not entry or not entry.farmland or not entry.farmland.id then
+        if InGameMenuCombined.debug then
+            print("--- ERROR: Invalid selected field")
+        end
+        return
+    end
+    
+    local farmlandId = entry.farmland.id
+    local farmlandName = entry.farmland.name or tostring(farmlandId)
+    
+    -- Show confirmation dialog
+    local text = string.format(
+        g_i18n:getText("ui_terminate_confirm_text") or "Do you want to terminate the lease for %s? The field will be returned to its owner.",
+        farmlandName
+    )
+    local title = g_i18n:getText("ui_terminate_confirm_title") or "Terminate Lease"
+    
+    YesNoDialog.show(
+        self.onYesNoTerminateLease,
+        self,
+        text,
+        title
+    )
+end
+
+function InGameMenuCombined:onYesNoTerminateLease(accepted)
+    if not accepted then
+        return
+    end
+    
+    local index = self.selectedRentedFieldIndex
+    
+    -- Get rented fields from TenantManager
+    local rentedFields = {}
+    if NXTenantFarmer.tenantManager then
+        rentedFields = NXTenantFarmer.tenantManager:fetchTenantFields()
+    end
+    
+    local entry = rentedFields[index]
+    
+    if not entry or not entry.farmland or not entry.farmland.id then
+        return
+    end
+    
+    local farmlandId = entry.farmland.id
+    local farmlandName = entry.farmland.name or tostring(farmlandId)
+    
+    if InGameMenuCombined.debug then
+        print(string.format("--- Confirming termination of lease for farmland %d", farmlandId))
+    end
+    
+    -- Terminate the lease
+    local success = NXTenantFarmer.leaseManager:terminateLease(farmlandId)
+    
+    if success then
+        -- Show success message
+        local successText = string.format(
+            g_i18n:getText("ui_terminate_success") or "Successfully terminated lease for %s. The field has been returned to its owner.",
+            farmlandName
+        )
+        InfoDialog.show(successText)
+        
+        -- Clear selection
+        self.selectedRentedFieldIndex = nil
+        
+        -- Refresh the display
+        self:updateContent()
+        self:updateBalance()
+    else
+        InfoDialog.show(g_i18n:getText("ui_terminate_failed") or "Failed to terminate lease.")
+    end
+end
+
+-- ========================================
 -- TABLE DATA SOURCE FUNCTIONS
 -- ========================================
 
@@ -530,18 +666,89 @@ function InGameMenuCombined:populateFieldCell(cell, index)
 end
 
 function InGameMenuCombined:populateRentedFieldCell(cell, index)
+    local entry = self.fieldManager:getRentedFields()[index]
+    if not entry then 
+        -- No data - show placeholders
+        local function safeSetText(n, t)
+            local a = cell:getAttribute(n)
+            if a and a.setText then a:setText(t) end
+        end
+        safeSetText("rentedFieldName",    "--")
+        safeSetText("rentedLandlord",     "--")
+        safeSetText("rentedTenant",       "--")
+        safeSetText("rentedFarmlandArea", "--")
+        safeSetText("rentedFieldArea",    "--")
+        safeSetText("rentedRentCost",     "--")
+        safeSetText("rentedDuration",     "--")
+        safeSetText("rentedCrop",         "--")
+        safeSetText("rentedCropState",    "--")
+        return
+    end
+
     local function safeSetText(n, t)
         local a = cell:getAttribute(n)
         if a and a.setText then a:setText(t) end
     end
-    safeSetText("rentedFieldName",    "--")
-    safeSetText("rentedLandlord",     "--")
-    safeSetText("rentedFarmlandArea", "--")
-    safeSetText("rentedFieldArea",    "--")
-    safeSetText("rentedRentCost",     "--")
-    safeSetText("rentedRentPeriod",   "--")
-    safeSetText("rentedRentRemaining","--")
-    safeSetText("rentedActions",      "--")
+    local function safeSetColor(n, c)
+        local a = cell:getAttribute(n)
+        if a then a.textColor = c end
+    end
+
+    -- Field name
+    safeSetText("rentedFieldName", entry.farmland.name)
+    
+    -- Landlord (Owner)
+    safeSetText("rentedLandlord", entry.ownerName)
+    safeSetColor("rentedLandlord", entry.ownerColor)
+    
+    -- Tenant (always "You")
+    safeSetText("rentedTenant", entry.tenantName)
+    
+    -- Farmland area
+    safeSetText("rentedFarmlandArea", string.format("%.2f %s", g_i18n:getArea(entry.farmlandArea), g_i18n:getAreaUnit()))
+    
+    -- Field area
+    if entry.fieldArea ~= nil then
+        safeSetText("rentedFieldArea", string.format("%.2f %s", g_i18n:getArea(entry.fieldArea), g_i18n:getAreaUnit()))
+    else
+        safeSetText("rentedFieldArea", "--")
+    end
+    
+    -- Rent cost
+    if NXTenantFarmer.tenantManager then
+        local costText = NXTenantFarmer.tenantManager:getFormattedLeaseCost(entry.lease)
+        safeSetText("rentedRentCost", costText)
+    else
+        safeSetText("rentedRentCost", "--")
+    end
+    
+    -- Lease duration
+    if NXTenantFarmer.tenantManager then
+        local durationText = NXTenantFarmer.tenantManager:getLeaseDuration(entry.lease)
+        safeSetText("rentedDuration", durationText)
+    else
+        safeSetText("rentedDuration", "--")
+    end
+    
+    -- Crop information
+    if NXTenantFarmer.tenantManager then
+        local cropName, stateText, iconFile = NXTenantFarmer.tenantManager:getCropInfo(entry)
+        safeSetText("rentedCrop", cropName)
+        safeSetText("rentedCropState", stateText)
+        
+        local iconAttr = cell:getAttribute("rentedFtIcon")
+        if iconAttr then
+            if iconFile then
+                iconAttr:setImageFilename(iconFile)
+                iconAttr:setVisible(true)
+            else
+                iconAttr:setVisible(false)
+            end
+        end
+    else
+        safeSetText("rentedCrop", "--")
+        safeSetText("rentedCropState", "--")
+    end
 end
 
 function InGameMenuCombined:populateLeaseFieldCell(cell, index)
@@ -598,6 +805,12 @@ function InGameMenuCombined:onListSelectionChanged(list, section, index)
         self.selectedFieldIndex = index
     elseif list == self.rentedFieldsTable then
         self.selectedRentedFieldIndex = index
+        
+        -- Enable/disable terminate lease button based on selection
+        if self.subCategoryPaging.state == self.CATEGORIES.RENTED_FIELDS then
+            self.terminateLeaseButtonInfo.disabled = (index == nil)
+            self:setMenuButtonInfoDirty()
+        end
     elseif list == self.leaseFieldsTable then
         self.selectedLeaseFieldIndex = index
     end

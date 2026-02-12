@@ -34,12 +34,22 @@
         
         <!-- Column Headers - Rented Fields Page -->
         <text name="ui_header_landlord" text="Landlord"/>
+        <text name="ui_header_tenant" text="Tenant"/>
         <text name="ui_header_rent_cost" text="Rent Cost"/>
         <text name="ui_header_rent_period" text="Rent Period"/>
         <text name="ui_header_rent_remaining" text="Time Remaining"/>
+        <text name="ui_header_duration" text="Duration"/>
         
-        <!-- Footer - Rented Fields Page (Placeholder) -->
-        <text name="ui_rented_fields_coming_soon" text="Rented Fields feature coming soon..."/>
+        <!-- Footer - Rented Fields Page (Tenant Manager) -->
+        <text name="ui_tenant_summary" text="TENANT SUMMARY"/>
+        <text name="ui_leased_fields" text="Leased Fields:"/>
+        <text name="ui_leased_area" text="Leased Area:"/>
+        <text name="ui_monthly_rent" text="Monthly Rent:"/>
+        <text name="ui_total_paid" text="Total Paid:"/>
+        
+        <!-- Time Units -->
+        <text name="ui_month" text="month"/>
+        <text name="ui_months" text="months"/>
 
         <!-- Footer - Lease Manager Page -->
         <text name="ui_lease_summary" text="SUMMARY"/>
@@ -61,6 +71,14 @@
         <text name="ui_lease_success" text="Successfully leased field %s for %s/month!"/>
         <text name="ui_lease_failed" text="Failed to create lease. This field may already be leased."/>
         
+        <!-- Terminate Lease Dialog Messages -->
+        <text name="ui_terminate_lease" text="Terminate Lease"/>
+        <text name="ui_terminate_no_selection" text="Please select a leased field to terminate."/>
+        <text name="ui_terminate_confirm_title" text="Terminate Lease"/>
+        <text name="ui_terminate_confirm_text" text="Do you want to terminate the lease for %s? The field will be returned to its owner."/>
+        <text name="ui_terminate_success" text="Successfully terminated lease for %s. The field has been returned to its owner."/>
+        <text name="ui_terminate_failed" text="Failed to terminate lease."/>
+        
         <!-- Growth States (from base game) -->
         <text name="ui_growthMapCut" text="Cut"/>
         <text name="ui_growthMapWithered" text="Withered"/>
@@ -71,6 +89,13 @@
         <!-- Owner (from base game) -->
         <text name="ownerYou" text="You"/>
         <text name="ownerUnknown" text="Unknown"/>
+        
+        <!-- Finance Tracking -->
+        <text name="statisticFieldLease" text="Field Lease"/>
+        <text name="moneyTypeFieldLease" text="Lease Payment"/>
+        
+        <!-- Error Messages -->
+        <text name="ui_cannotSellLeasedLand" text="Cannot sell leased land. You must terminate the lease first."/>
         
     </texts>
 </l10n>

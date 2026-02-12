@@ -220,7 +220,7 @@
 		</GuiElement>
 
 	
-		<!-- PAGE 2: Rented Fields (Placeholder) -->
+		<!-- PAGE 2: Rented Fields (Tenant Manager) -->
 		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="rentedFieldsPage" name="layout">
 			
 			<GuiElement profile="fs25_statisticsHeaderBox">
@@ -228,19 +228,21 @@
 				<!-- Column Headers for Rented Fields -->
 				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="70px 32px" text="$l10n_ui_header_field_num" id="rentedFieldNumHeader" textAlignment="center"/>
 
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="140px 32px" text="$l10n_ui_header_landlord" />
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="100px 32px" text="$l10n_ui_header_owner" />
 
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="230px 0px" size="140px 32px" text="$l10n_ui_header_farmland_area" id="rentedFarmlandAreaHeader" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="190px 0px" size="100px 32px" text="$l10n_ui_header_tenant" />
 
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="380px 0px" size="140px 32px" text="$l10n_ui_header_field_area" id="rentedFieldAreaHeader" textAlignment="center"/>
+				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="300px 0px" size="110px 32px" text="$l10n_ui_header_farmland_area" id="rentedFarmlandAreaHeader" textAlignment="center"/>
 
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="530px 0px" size="140px 32px" text="$l10n_ui_header_rent_cost" />
+				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="420px 0px" size="110px 32px" text="$l10n_ui_header_field_area" id="rentedFieldAreaHeader" textAlignment="center"/>
 
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="680px 0px" size="140px 32px" text="$l10n_ui_header_rent_period" />
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="540px 0px" size="180px 32px" text="$l10n_ui_header_crop" />
 
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="830px 0px" size="140px 32px" text="$l10n_ui_header_rent_remaining" />
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="730px 0px" size="240px 32px" text="$l10n_ui_header_crop_state" />
 
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="980px 0px" size="200px 32px" text="$l10n_ui_header_actions" />
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="980px 0px" size="130px 32px" text="$l10n_ui_header_rent_cost" />
+
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1120px 0px" size="160px 32px" text="$l10n_ui_header_duration" />
 
 				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp" />
 
@@ -253,26 +255,32 @@
 					<!-- Field Number -->
 					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="10px 0px" size="60px 32px" name="rentedFieldName" textAlignment="center"/>
 
-					<!-- Landlord -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="140px 32px" name="rentedLandlord"/>
+					<!-- Owner (Landlord) -->
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="100px 32px" name="rentedLandlord"/>
+
+					<!-- Tenant (You) -->
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="190px 0px" size="100px 32px" name="rentedTenant" textColor="0 1 0 1"/>
 
 					<!-- Farmland Area -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="230px 0px" size="140px 32px" name="rentedFarmlandArea" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="300px 0px" size="110px 32px" name="rentedFarmlandArea" textAlignment="center"/>
 
 					<!-- Field Area -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="380px 0px" size="140px 32px" name="rentedFieldArea" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="420px 0px" size="110px 32px" name="rentedFieldArea" textAlignment="center"/>
+
+					<!-- Crop Icon -->
+					<Bitmap position="540px 4px" size="24px 24px" name="rentedFtIcon"/>
+
+					<!-- Crop Name -->
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="570px 0px" size="150px 32px" name="rentedCrop"/>
+
+					<!-- Crop State -->
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="730px 0px" size="240px 32px" name="rentedCropState"/>
 
 					<!-- Rent Cost -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="530px 0px" size="140px 32px" name="rentedRentCost" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="980px 0px" size="130px 32px" name="rentedRentCost" textAlignment="center"/>
 
-					<!-- Rent Period -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="680px 0px" size="140px 32px" name="rentedRentPeriod" textAlignment="center"/>
-
-					<!-- Rent Remaining -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="830px 0px" size="140px 32px" name="rentedRentRemaining" textAlignment="center"/>
-
-					<!-- Actions -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="980px 0px" size="200px 32px" name="rentedActions" text="--"/>
+					<!-- Duration -->
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1120px 0px" size="160px 32px" name="rentedDuration" textAlignment="center"/>
 
 				</ListItem>
 
@@ -288,8 +296,23 @@
 
 				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp" />
 
-				<!-- Centered placeholder message -->
-				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="0px 0px" size="1320px 32px" text="$l10n_ui_rented_fields_coming_soon" textAlignment="center" textColor="0.7 0.7 0.7 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="10px 0px" size="200px 32px" text="$l10n_ui_tenant_summary"/>
+
+				<!-- Leased Fields count -->
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="220px 0px" size="150px 32px" text="$l10n_ui_leased_fields"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="380px 0px" size="80px 32px" id="tenantFieldsCount" textColor="0 1 0 1"/>
+
+				<!-- Total Leased Area -->
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="470px 0px" size="150px 32px" text="$l10n_ui_leased_area"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="630px 0px" size="120px 32px" id="tenantTotalArea" textColor="0 1 0 1"/>
+
+				<!-- Monthly Rent -->
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="760px 0px" size="180px 32px" text="$l10n_ui_monthly_rent"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="950px 0px" size="120px 32px" id="tenantMonthlyRent" textColor="1 0.5 0 1"/>
+
+				<!-- Total Paid -->
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1080px 0px" size="100px 32px" text="$l10n_ui_total_paid"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="1190px 0px" size="120px 32px" id="tenantTotalPaid"/>
 
 			</GuiElement>
 
