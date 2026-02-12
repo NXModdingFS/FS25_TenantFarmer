@@ -45,10 +45,20 @@ function InGameMenuCombined.new(i18n, messageCenter)
             self:updateContent()
         end
     }
+    
+    self.leaseButtonInfo = {
+        text = string.upper(self.i18n:getText("ui_lease_field")),
+        inputAction = InputAction.MENU_ACCEPT,
+        disabled = true,  -- Initially disabled, enabled only on Lease Manager page
+        callback = function()
+            self:onLeaseFieldClicked()
+        end
+    }
 
     self:setMenuButtonInfo({
         self.backButtonInfo,
-        self.refreshButtonInfo
+        self.refreshButtonInfo,
+        self.leaseButtonInfo
     })
 
     if InGameMenuCombined.debug then
@@ -172,6 +182,14 @@ function InGameMenuCombined:updateSubCategoryPages(state)
     self.subCategoryTabs[state]:setSelected(true)
     self.subCategoryPaging.state = state
     
+    -- Enable/disable lease button based on current page
+    if state == self.CATEGORIES.LEASE_MANAGER then
+        self.leaseButtonInfo.disabled = false
+    else
+        self.leaseButtonInfo.disabled = true
+    end
+    self:setMenuButtonInfoDirty()
+    
     -- Reload appropriate table / footer
     if state == self.CATEGORIES.FIELD_OVERVIEW then
         if self.fieldTable then self.fieldTable:reloadData() end
@@ -242,13 +260,13 @@ function InGameMenuCombined:updateLeaseFooter()
     local stats = self.fieldManager:getLeaseStatistics()
     
     if self.leaseAvailableCount then
-        self.leaseAvailableCount:setText(string.format("%d", stats.availableCount))
+        self.leaseAvailableCount:setText(string.format("%d", stats.availableFields))
     end
     if self.leaseAvailableArea then
         self.leaseAvailableArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.availableArea), g_i18n:getAreaUnit()))
     end
     if self.leaseNpcCount then
-        self.leaseNpcCount:setText(string.format("%d", stats.npcCount))
+        self.leaseNpcCount:setText(string.format("%d", stats.npcFields))
     end
     if self.leaseNpcArea then
         self.leaseNpcArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.npcArea), g_i18n:getAreaUnit()))
@@ -306,6 +324,128 @@ end
 function InGameMenuCombined:onClickLeaseSortByCrop()
     self.fieldManager:sortLeaseFieldsBy("crop")
     if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
+end
+
+-- ========================================
+-- LEASE FIELD CALLBACK
+-- ========================================
+
+function InGameMenuCombined:onLeaseFieldClicked()
+    if InGameMenuCombined.debug then
+        print("--- InGameMenuCombined:onLeaseFieldClicked")
+    end
+    
+    -- Check if we're on the Lease Manager page
+    if self.subCategoryPaging.state ~= self.CATEGORIES.LEASE_MANAGER then
+        if InGameMenuCombined.debug then
+            print("--- Lease button clicked but not on Lease Manager page")
+        end
+        return
+    end
+    
+    -- Get the selected field index
+    local index = self.selectedLeaseFieldIndex
+    if not index or index == 0 then
+        if InGameMenuCombined.debug then
+            print("--- No field selected for leasing")
+        end
+        InfoDialog.show(g_i18n:getText("ui_lease_no_selection"))
+        return
+    end
+    
+    -- Get the field data
+    local entry = self.fieldManager:getLeaseFields()[index]
+    if not entry or not entry.farmland or not entry.farmland.id then
+        if InGameMenuCombined.debug then
+            print("--- Invalid field entry for leasing")
+        end
+        return
+    end
+    
+    local farmlandId = entry.farmland.id
+    
+    -- Check if already leased
+    if NXTenantFarmer.leaseManager:isFarmlandLeased(farmlandId) then
+        InfoDialog.show(g_i18n:getText("ui_lease_already_leased"))
+        return
+    end
+    
+    -- Calculate lease price
+    local monthlyPrice = NXTenantFarmer.leaseManager:calculateLeasePrice(farmlandId)
+    
+    -- Get player's farm ID
+    local farmId = g_currentMission:getFarmId()
+    
+    -- Check if player has enough money for first month
+    local balance = g_currentMission:getMoney(farmId)
+    if balance < monthlyPrice then
+        InfoDialog.show(g_i18n:getText("ui_lease_insufficient_funds"))
+        return
+    end
+    
+    -- Show confirmation dialog
+    local text = string.format(
+        g_i18n:getText("ui_lease_confirm_text"),
+        entry.farmland.name or tostring(farmlandId),
+        g_i18n:formatMoney(monthlyPrice, 0, true, true)
+    )
+    local title = g_i18n:getText("ui_lease_confirm_title")
+    
+    YesNoDialog.show(
+        self.onYesNoLeaseFarmland,
+        self,
+        text,
+        title
+    )
+end
+
+function InGameMenuCombined:onYesNoLeaseFarmland(accepted)
+    if not accepted then
+        return
+    end
+    
+    local index = self.selectedLeaseFieldIndex
+    local entry = self.fieldManager:getLeaseFields()[index]
+    
+    if not entry or not entry.farmland or not entry.farmland.id then
+        return
+    end
+    
+    local farmlandId = entry.farmland.id
+    local farmId = g_currentMission:getFarmId()
+    local monthlyPrice = NXTenantFarmer.leaseManager:calculateLeasePrice(farmlandId)
+    
+    if InGameMenuCombined.debug then
+        print(string.format("--- Confirming lease for farmland %d at %s/mo", farmlandId, monthlyPrice))
+    end
+    
+    -- Create the lease
+    local success = NXTenantFarmer.leaseManager:createLease(farmlandId, farmId, monthlyPrice)
+    
+    if success then
+        -- Charge the first month immediately
+        g_currentMission:addMoney(
+            -monthlyPrice,
+            farmId,
+            MoneyType.PURCHASE_FARMLAND,
+            true,
+            true
+        )
+        
+        -- Show success message
+        local successText = string.format(
+            g_i18n:getText("ui_lease_success"),
+            entry.farmland.name or tostring(farmlandId),
+            g_i18n:formatMoney(monthlyPrice, 0, true, true)
+        )
+        InfoDialog.show(successText)
+        
+        -- Refresh the display
+        self:updateContent()
+        self:updateBalance()
+    else
+        InfoDialog.show(g_i18n:getText("ui_lease_failed"))
+    end
 end
 
 -- ========================================

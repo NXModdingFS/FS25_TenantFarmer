@@ -50,6 +50,16 @@
         
         <!-- Common -->
         <text name="ui_refresh" text="Refresh"/>
+        <text name="ui_lease_field" text="Lease Field"/>
+        
+        <!-- Lease Dialog Messages -->
+        <text name="ui_lease_no_selection" text="Please select a field to lease first."/>
+        <text name="ui_lease_already_leased" text="This field is already leased!"/>
+        <text name="ui_lease_insufficient_funds" text="Insufficient funds for the first month's payment."/>
+        <text name="ui_lease_confirm_title" text="Lease Field"/>
+        <text name="ui_lease_confirm_text" text="Do you want to lease field %s for %s per month?"/>
+        <text name="ui_lease_success" text="Successfully leased field %s for %s/month!"/>
+        <text name="ui_lease_failed" text="Failed to create lease. This field may already be leased."/>
         
         <!-- Growth States (from base game) -->
         <text name="ui_growthMapCut" text="Cut"/>
