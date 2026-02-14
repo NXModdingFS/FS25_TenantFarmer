@@ -17,25 +17,25 @@ end
 function TenantManager:fetchTenantFields()
     local tenantFields = {}
     
-    if not NXTenantFarmer.leaseManager then
+    if not g_leaseManager then
         if TenantManager.debug then
-            print("--- TenantManager: LeaseManager not found")
+            print("--- TenantManager: g_leaseManager not found")
         end
         return tenantFields
     end
     
     local playerFarmId = g_currentMission:getFarmId()
     
-    -- Get all active leases
-    local activeLeases = NXTenantFarmer.leaseManager.activeLeases
+    -- Get all active leases (now from global manager using new architecture)
+    local activeLeases = g_leaseManager.fieldLeaseAgreements
     
-    for farmlandId, lease in pairs(activeLeases) do
+    for farmlandId, leaseAgreement in pairs(activeLeases) do
         -- Only include leases where the player is the tenant
-        if lease.farmId == playerFarmId then
+        if leaseAgreement.farmId == playerFarmId then
             local farmland = g_farmlandManager:getFarmlandById(farmlandId)
             
             if farmland and farmland.showOnFarmlandsScreen then
-                local entry = self:createTenantFieldEntry(farmland, lease)
+                local entry = self:createTenantFieldEntry(farmland, leaseAgreement)
                 table.insert(tenantFields, entry)
             end
         end
@@ -50,20 +50,20 @@ end
 
 --- Create a tenant field entry with all required information
 -- @param farmland table The farmland object
--- @param lease table The lease information
+-- @param leaseAgreement FieldLeaseAgreement The lease agreement object
 -- @return table The tenant field entry
-function TenantManager:createTenantFieldEntry(farmland, lease)
+function TenantManager:createTenantFieldEntry(farmland, leaseAgreement)
     local entry = {
         farmland = farmland,
-        lease = lease,
+        lease = leaseAgreement,  -- Now a FieldLeaseAgreement object
         farmlandArea = farmland.areaInHa,
-        monthlyPrice = lease.monthlyPrice,
-        duration = lease.duration,
-        startMonth = lease.startMonth
+        monthlyPrice = leaseAgreement.price,  -- ✅ Use .price from FieldLeaseAgreement
+        duration = leaseAgreement.duration,
+        startMonth = 0  -- Not tracking start month in new architecture
     }
     
     -- Get owner information (should be NPC)
-    local ownerName, ownerColor = self:getOwnerInfo(farmland)
+    local ownerName, ownerColor = self:getOwnerInfo(farmland, leaseAgreement)
     entry.ownerName = ownerName
     entry.ownerColor = ownerColor
     
@@ -100,14 +100,16 @@ end
 
 --- Get owner information for a farmland
 -- @param farmland table The farmland object
+-- @param leaseAgreement FieldLeaseAgreement The lease agreement (optional)
 -- @return string ownerName The owner's name
 -- @return table ownerColor The owner's color
-function TenantManager:getOwnerInfo(farmland)
-    local ownerFarmId = farmland.farmId
+function TenantManager:getOwnerInfo(farmland, leaseAgreement)
+    -- If we have a lease agreement, use the original owner
+    local ownerFarmId = leaseAgreement and leaseAgreement.originalOwner or farmland.farmId
     local ownerName = ""
     local ownerColor = { 0.9, 0.7, 0.3, 1 } -- Default NPC color
     
-    if ownerFarmId == AccessHandler.EVERYONE or ownerFarmId == AccessHandler.NOBODY then
+    if ownerFarmId == AccessHandler.EVERYONE or ownerFarmId == AccessHandler.NOBODY or ownerFarmId == FarmlandManager.NO_OWNER_FARM_ID then
         local npc = farmland:getNPC()
         if npc ~= nil then
             ownerName = "NPC-" .. npc.title
@@ -128,10 +130,11 @@ function TenantManager:getOwnerInfo(farmland)
 end
 
 --- Get formatted lease cost string
--- @param lease table The lease information
+-- @param lease table/FieldLeaseAgreement The lease information or entry
 -- @return string Formatted lease cost
 function TenantManager:getFormattedLeaseCost(lease)
-    return g_i18n:formatMoney(lease.monthlyPrice, 0, true, true) .. "/mo"
+    local price = lease.price or lease.monthlyPrice  -- Support both object types
+    return g_i18n:formatMoney(price, 0, true, true) .. "/mo"
 end
 
 --- Get lease duration text
@@ -146,10 +149,21 @@ function TenantManager:getLeaseDuration(lease)
 end
 
 --- Get total amount paid so far
--- @param lease table The lease information
+-- @param lease table/FieldLeaseAgreement The lease information or entry
 -- @return number Total paid
 function TenantManager:getTotalPaid(lease)
-    return lease.monthlyPrice * lease.duration
+    local price = lease.price or lease.monthlyPrice  -- Support both object types
+    local duration = lease.duration or 0
+    
+    -- ✅ FIX: Add 1 to duration to account for the initial payment
+    -- When a lease is created:
+    -- - duration = 0
+    -- - but you've already paid the first month
+    -- After each period change:
+    -- - payment is made
+    -- - duration increments
+    -- So total payments = duration + 1 (the initial payment)
+    return price * (duration + 1)
 end
 
 --- Get crop info for a tenant field (similar to FieldManager)

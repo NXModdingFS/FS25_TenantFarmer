@@ -313,60 +313,7 @@ function InGameMenuCombined:updateTenantFooter()
 end
 
 -- ========================================
--- FIELD OVERVIEW SORT CALLBACKS (using FieldManager)
--- ========================================
-
-function InGameMenuCombined:onClickSortByNumber()
-    self.fieldManager:sortFieldsBy("number")
-    if self.fieldTable then self.fieldTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickSortByFarmlandArea()
-    self.fieldManager:sortFieldsBy("farmlandArea")
-    if self.fieldTable then self.fieldTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickSortByFieldArea()
-    self.fieldManager:sortFieldsBy("fieldArea")
-    if self.fieldTable then self.fieldTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickSortByCrop()
-    self.fieldManager:sortFieldsBy("crop")
-    if self.fieldTable then self.fieldTable:reloadData() end
-end
-
--- ========================================
--- LEASE MANAGER SORT CALLBACKS (using FieldManager)
--- ========================================
-
-function InGameMenuCombined:onClickLeaseSortByNumber()
-    self.fieldManager:sortLeaseFieldsBy("number")
-    if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickLeaseSortByOwner()
-    self.fieldManager:sortLeaseFieldsBy("owner")
-    if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickLeaseSortByFarmlandArea()
-    self.fieldManager:sortLeaseFieldsBy("farmlandArea")
-    if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickLeaseSortByFieldArea()
-    self.fieldManager:sortLeaseFieldsBy("fieldArea")
-    if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
-end
-
-function InGameMenuCombined:onClickLeaseSortByCrop()
-    self.fieldManager:sortLeaseFieldsBy("crop")
-    if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
-end
-
--- ========================================
--- LEASE FIELD CALLBACK
+-- LEASE FIELD BUTTON HANDLER
 -- ========================================
 
 function InGameMenuCombined:onLeaseFieldClicked()
@@ -462,14 +409,18 @@ function InGameMenuCombined:onYesNoLeaseFarmland(accepted)
     local success = NXTenantFarmer.leaseManager:createLease(farmlandId, farmId, monthlyPrice)
     
     if success then
-        -- Charge the first month immediately
+        -- ✅ FIX: Charge the first month immediately using the correct MoneyType
         g_currentMission:addMoney(
             -monthlyPrice,
             farmId,
-            MoneyType.PURCHASE_FARMLAND,
-            true,
-            true
+            MoneyType.FIELD_LEASE,  -- ✅ FIXED: Was MoneyType.PURCHASE_FARMLAND
+            true,   -- showNotification
+            true    -- updateFinanceStats
         )
+        
+        if InGameMenuCombined.debug then
+            print(string.format("✅ First month payment charged: %s using MoneyType.FIELD_LEASE", g_i18n:formatMoney(monthlyPrice, 0, true, true)))
+        end
         
         -- Show success message
         local successText = string.format(
@@ -551,37 +502,44 @@ function InGameMenuCombined:onYesNoTerminateLease(accepted)
     
     local entry = rentedFields[index]
     
-    if not entry or not entry.farmland or not entry.farmland.id then
+    if not entry or not entry.farmland or not entry.farmland.id or not entry.lease then
+        if InGameMenuCombined.debug then
+            print("--- ERROR: Invalid entry or missing lease data")
+        end
         return
     end
     
     local farmlandId = entry.farmland.id
     local farmlandName = entry.farmland.name or tostring(farmlandId)
     
+    -- ✅ FIX: Get the original owner from the lease agreement
+    local originalOwner = entry.lease.originalOwner or FarmlandManager.NO_OWNER_FARM_ID
+    
     if InGameMenuCombined.debug then
         print(string.format("--- Confirming termination of lease for farmland %d", farmlandId))
+        print(string.format("--- Original owner: %d", originalOwner))
     end
     
-    -- Terminate the lease
-    local success = NXTenantFarmer.leaseManager:terminateLease(farmlandId)
+    -- ✅ FIX: Pass the originalOwner as the second parameter
+    NXTenantFarmer.leaseManager:terminateLease(farmlandId, originalOwner)
     
-    if success then
-        -- Show success message
-        local successText = string.format(
-            g_i18n:getText("ui_terminate_success") or "Successfully terminated lease for %s. The field has been returned to its owner.",
-            farmlandName
-        )
-        InfoDialog.show(successText)
-        
-        -- Clear selection
-        self.selectedRentedFieldIndex = nil
-        
-        -- Refresh the display
-        self:updateContent()
-        self:updateBalance()
-    else
-        InfoDialog.show(g_i18n:getText("ui_terminate_failed") or "Failed to terminate lease.")
+    if InGameMenuCombined.debug then
+        print("✅ Lease terminated successfully")
     end
+    
+    -- Show success message
+    local successText = string.format(
+        g_i18n:getText("ui_terminate_success") or "Successfully terminated lease for %s. The field has been returned to its owner.",
+        farmlandName
+    )
+    InfoDialog.show(successText)
+    
+    -- Clear selection
+    self.selectedRentedFieldIndex = nil
+    
+    -- Refresh the display
+    self:updateContent()
+    self:updateBalance()
 end
 
 -- ========================================

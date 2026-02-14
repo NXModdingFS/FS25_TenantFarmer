@@ -292,28 +292,25 @@
 
 			</ThreePartBitmap>
 
-			<GuiElement profile="ingameMenuNXTenantFarmerFooterBox">
-
-				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp" />
-
-				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="10px 0px" size="200px 32px" text="$l10n_ui_tenant_summary"/>
-
-				<!-- Leased Fields count -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="220px 0px" size="150px 32px" text="$l10n_ui_leased_fields"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="380px 0px" size="80px 32px" id="tenantFieldsCount" textColor="0 1 0 1"/>
-
-				<!-- Total Leased Area -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="470px 0px" size="150px 32px" text="$l10n_ui_leased_area"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="630px 0px" size="120px 32px" id="tenantTotalArea" textColor="0 1 0 1"/>
-
-				<!-- Monthly Rent -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="760px 0px" size="180px 32px" text="$l10n_ui_monthly_rent"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="950px 0px" size="120px 32px" id="tenantMonthlyRent" textColor="1 0.5 0 1"/>
-
-				<!-- Total Paid -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1080px 0px" size="100px 32px" text="$l10n_ui_total_paid"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="1190px 0px" size="120px 32px" id="tenantTotalPaid"/>
-
+			<!-- Footer using exact NWT pattern -->
+			<GuiElement profile="ingameMenuNXTenantFarmerFooterBoxVertical">
+				
+				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px 50px"/>
+				
+				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px 75px" text="$l10n_ui_leased_fields"/>
+				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px 75px" id="tenantFieldsCount"/>
+				
+				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px 55px" text="$l10n_ui_leased_area"/>
+				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px 55px" id="tenantTotalArea"/>
+				
+				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px 35px" text="$l10n_ui_monthly_rent"/>
+				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px 35px" id="tenantMonthlyRent"/>
+				
+				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -30px"/>
+				
+				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px -5px" text="$l10n_ui_total_paid"/>
+				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px -5px" id="tenantTotalPaid"/>
+				
 			</GuiElement>
 
 		</GuiElement>

@@ -4,12 +4,14 @@ NXTenantFarmer.dir = g_currentModDirectory
 NXTenantFarmer.modName = g_currentModName
 NXTenantFarmer.debug = true
 
--- Load all required scripts
+-- Load all required scripts in correct order
 source(NXTenantFarmer.dir .. "core/MoneyTypeExtension.lua")
 source(NXTenantFarmer.dir .. "core/FinanceStatsExtension.lua")
+source(NXTenantFarmer.dir .. "core/FieldLeaseAgreement.lua")  
+source(NXTenantFarmer.dir .. "scripts/LeaseManager.lua")
+source(NXTenantFarmer.dir .. "core/FieldInfoExtension.lua")  -- Fix owner display and add tenant info
 source(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.lua")
 source(NXTenantFarmer.dir .. "scripts/FieldManager.lua")
-source(NXTenantFarmer.dir .. "scripts/LeaseManager.lua")  -- ✅ Now includes MapFrame extension
 source(NXTenantFarmer.dir .. "scripts/TenantManager.lua")
 
 
@@ -18,24 +20,11 @@ function NXTenantFarmer:loadMap()
         print("=== NXTenantFarmer Loading ===")
     end
 
-    -- Initialize LeaseManager
-    self.leaseManager = LeaseManager:new()
+    -- ✅ Use the global LeaseManager instance (created when LeaseManager.lua loaded)
+    self.leaseManager = g_leaseManager
 
     -- Initialize TenantManager
     self.tenantManager = TenantManager:new()
-
-    -- ✅ CRITICAL: Subscribe to monthly period changes for automatic lease payments
-    -- This is how lease payments happen automatically each month
-    g_messageCenter:subscribe(MessageType.PERIOD_CHANGED, function()
-        if self.debug then
-            print("--- NXTenantFarmer: Period changed, processing lease payments")
-        end
-        self.leaseManager:onMonthChanged()
-    end)
-
-    if self.debug then
-        print("--- NXTenantFarmer: Subscribed to PERIOD_CHANGED for automatic lease payments")
-    end
 
     -- Load GUI profiles
     g_gui:loadProfiles(NXTenantFarmer.dir .. "gui/guiProfiles_NXTenantFarmer.xml")
@@ -50,9 +39,11 @@ function NXTenantFarmer:loadMap()
     
     if self.debug then
         print("=== NXTenantFarmer Loaded Successfully ===")
-        print(string.format("  LeaseManager: %s", self.leaseManager and "✅" or "❌"))
+        print(string.format("  LeaseManager (global): %s", g_leaseManager and "✅" or "❌"))
+        print(string.format("  LeaseManager (local ref): %s", self.leaseManager and "✅" or "❌"))
         print(string.format("  TenantManager: %s", self.tenantManager and "✅" or "❌"))
         print(string.format("  Custom MoneyType: %s", MoneyType.FIELD_LEASE and "✅" or "❌"))
+        print(string.format("  Active leases: %d", g_leaseManager:getActiveLeaseCount()))
     end
 end
 
@@ -117,74 +108,14 @@ function NXTenantFarmer.fixInGameMenu(frame, pageName, uvs, position, predicateF
     inGameMenu:rebuildTabList()
 end
 
--- ✅ CRITICAL: Hook into save/load system
--- Save lease data when game saves
-function NXTenantFarmer:saveToXMLFile(xmlFile, key)
-    if self.debug then
-        print("--- NXTenantFarmer: Saving data")
-    end
-    
-    if self.leaseManager then
-        self.leaseManager:saveToXMLFile(xmlFile, key .. ".leaseManager")
-    end
-end
-
--- Load lease data when game loads
-function NXTenantFarmer:loadFromXMLFile(xmlFile, key)
-    if self.debug then
-        print("--- NXTenantFarmer: Loading data")
-    end
-    
-    if self.leaseManager then
-        self.leaseManager:loadFromXMLFile(xmlFile, key .. ".leaseManager")
-    end
-end
-
--- Hook into the career save system
-FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(
-    FSCareerMissionInfo.saveToXMLFile, 
-    function(missionInfo)
-        local savegameDirectory = g_currentMission.missionInfo.savegameDirectory
-        if savegameDirectory ~= nil then
-            local saveGamePath = savegameDirectory.."/nxTenantFarmer.xml"
-            local xmlFile = XMLFile.create("nxTenantFarmer", saveGamePath, "nxTenantFarmer")
-            
-            if xmlFile ~= nil then
-                NXTenantFarmer:saveToXMLFile(xmlFile, "nxTenantFarmer")
-                xmlFile:save()
-                xmlFile:delete()
-                
-                if NXTenantFarmer.debug then
-                    print("--- NXTenantFarmer: Data saved to " .. saveGamePath)
-                end
-            end
-        end
-    end
-)
-
--- Hook into the load system
-Mission00.loadItemsFinished = Utils.appendedFunction(
-    Mission00.loadItemsFinished,
-    function()
-        local savegameDirectory = g_currentMission.missionInfo.savegameDirectory
-        if savegameDirectory ~= nil then
-            local filename = savegameDirectory.."/nxTenantFarmer.xml"
-            local xmlFile = XMLFile.loadIfExists("nxTenantFarmer", filename, "nxTenantFarmer")
-            
-            if xmlFile ~= nil then
-                NXTenantFarmer:loadFromXMLFile(xmlFile, "nxTenantFarmer")
-                xmlFile:delete()
-                
-                if NXTenantFarmer.debug then
-                    print("--- NXTenantFarmer: Data loaded from " .. filename)
-                end
-            end
-        end
-    end
-)
+-- ✅ NOTE: Save/load is now handled directly by LeaseManager
+-- No need for separate hooks here - LeaseManager.lua handles:
+-- - FSCareerMissionInfo.saveToXMLFile hook
+-- - Mission00.loadItemsFinished hook
 
 addModEventListener(NXTenantFarmer)
 
 if NXTenantFarmer.debug then
     print("--- NXTenantFarmer: System initialized, waiting for map load")
+    print("--- NXTenantFarmer: Save/load system integrated via LeaseManager")
 end

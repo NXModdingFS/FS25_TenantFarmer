@@ -87,12 +87,16 @@
         <text name="ui_growthMapReadyToHarvest" text="Ready to Harvest"/>
         
         <!-- Owner (from base game) -->
-        <text name="ownerYou" text="You"/>
+        <text name="ownerYou" text="Your Farm"/>
         <text name="ownerUnknown" text="Unknown"/>
         
+        <!-- Tenant Info (for field info display) -->
+        <text name="ui_tenant" text="Tenant"/>
+        <text name="ui_landlord" text="Landlord"/>
+        
         <!-- Finance Tracking -->
-        <text name="statisticFieldLease" text="Field Lease"/>
-        <text name="moneyTypeFieldLease" text="Lease Payment"/>
+        <text name="statisticFieldLease" text="Tenant Lease"/>
+        <text name="moneyTypeFieldLease" text="Tenancy Payment"/>
         
         <!-- Error Messages -->
         <text name="ui_cannotSellLeasedLand" text="Cannot sell leased land. You must terminate the lease first."/>

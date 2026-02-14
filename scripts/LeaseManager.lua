@@ -1,118 +1,102 @@
 LeaseManager = {}
-LeaseManager.name = "LeaseManager"
+local LeaseManager_mt = Class(LeaseManager, AbstractManager)
 
 -- Default settings
-LeaseManager.DEFAULT_PRICE_MULTIPLIER = 1.0  -- 1% of farmland value per year
-LeaseManager.DEFAULT_MIN_DURATION = 12       -- Minimum 12 months lease
+LeaseManager.priceMultiplier = 1.0
+LeaseManager.minDuration = 12
 
-function LeaseManager:new()
-    local self = setmetatable({}, { __index = LeaseManager })
-    
-    self.priceMultiplier = LeaseManager.DEFAULT_PRICE_MULTIPLIER
-    self.minDuration = LeaseManager.DEFAULT_MIN_DURATION
-    self.activeLeases = {}
-    
-    if NXTenantFarmer.debug then
+function LeaseManager.new(customMt)
+    local self = AbstractManager.new(customMt or LeaseManager_mt)
+
+    self.fieldLeaseAgreements = {}
+    self.priceMultiplier = LeaseManager.priceMultiplier
+    self.minDuration = LeaseManager.minDuration
+
+    -- ✅ Subscribe to period changes (exactly like working mod)
+    g_messageCenter:subscribe(MessageType.PERIOD_CHANGED, self.onPeriodChanged, self)
+
+    if NXTenantFarmer and NXTenantFarmer.debug then
         print("--- LeaseManager initialized")
+        print("--- LeaseManager: Subscribed to PERIOD_CHANGED for automatic lease payments")
     end
-    
+
     return self
 end
 
---- Calculate the monthly lease price for a farmland
--- @param farmlandId number The ID of the farmland
--- @return number The monthly lease cost
-function LeaseManager:calculateLeasePrice(farmlandId)
-    local farmland = g_farmlandManager:getFarmlandById(farmlandId)
-    
-    if farmland == nil then
-        if NXTenantFarmer.debug then
-            print("--- LeaseManager: Farmland not found: " .. tostring(farmlandId))
-        end
-        return 0
-    end
-    
-    -- Calculate monthly price: (base price * multiplier%) / 12 months
-    local monthlyPrice = farmland.price * self:getPriceMultiplier()
-    
-    return monthlyPrice
-end
-
---- Get the price multiplier as a decimal (for monthly calculation)
--- @return number The price multiplier divided by 100 and 12
-function LeaseManager:getPriceMultiplier()
-    return (self.priceMultiplier / 100) / 12
-end
-
---- Calculate yearly lease cost
--- @param farmlandId number The ID of the farmland
--- @return number The yearly lease cost
-function LeaseManager:calculateYearlyLeasePrice(farmlandId)
-    local monthlyPrice = self:calculateLeasePrice(farmlandId)
-    return monthlyPrice * 12
-end
-
---- Get formatted lease price string for display
--- @param farmlandId number The ID of the farmland
--- @param includePerMonth boolean Whether to add "/mo" suffix
--- @return string Formatted price string
-function LeaseManager:getFormattedLeasePrice(farmlandId, includePerMonth)
-    local price = self:calculateLeasePrice(farmlandId)
-    local formattedPrice = g_i18n:formatMoney(price, 0, true, true)
-    
-    if includePerMonth then
-        formattedPrice = formattedPrice .. "/mo"
-    end
-    
-    return formattedPrice
-end
-
---- Check if a farmland is currently leased
--- @param farmlandId number The ID of the farmland
--- @return boolean True if the farmland is leased
-function LeaseManager:isFarmlandLeased(farmlandId)
-    return self.activeLeases[farmlandId] ~= nil
-end
-
---- Create a new lease agreement
+--- Create a new lease agreement (exactly like working mod)
 -- @param farmlandId number The ID of the farmland
 -- @param farmId number The ID of the farm leasing the land
--- @param monthlyPrice number The monthly lease price
-function LeaseManager:createLease(farmlandId, farmId, monthlyPrice)
-    if self.activeLeases[farmlandId] then
-        if NXTenantFarmer.debug then
-            print("--- LeaseManager: Farmland already leased: " .. tostring(farmlandId))
-        end
-        return false
-    end
-    
-    if NXTenantFarmer.debug then
-        print("=== LeaseManager:createLease() ===")
+-- @param price number The monthly lease price
+function LeaseManager:lease(farmlandId, farmId, price)
+    if NXTenantFarmer and NXTenantFarmer.debug then
+        print("=== LeaseManager:lease() ===")
         print(string.format("  Farmland ID: %d", farmlandId))
         print(string.format("  Farm ID: %d", farmId))
-        print(string.format("  Monthly Price: %s", g_i18n:formatMoney(monthlyPrice, 0, true, true)))
+        print(string.format("  Monthly Price: %s", g_i18n:formatMoney(price, 0, true, true)))
     end
-    
-    -- ✅ CRITICAL FIX: Transfer land ownership to give the player access to work the land!
+
+    -- Transfer land ownership to the tenant
     local farmlandOwner = g_farmlandManager:getFarmlandOwner(farmlandId)
     
-    if NXTenantFarmer.debug then
+    if NXTenantFarmer and NXTenantFarmer.debug then
         print(string.format("  Previous Owner: %d", farmlandOwner))
     end
     
-    -- This is what actually gives you access to the land
     g_farmlandManager:setLandOwnership(farmlandId, farmId)
     
-    -- Verify ownership changed
-    local newOwner = g_farmlandManager:getFarmlandOwner(farmlandId)
-    if NXTenantFarmer.debug then
-        print(string.format("  New Owner: %d", newOwner))
-        if newOwner == farmId then
-            print("  ✅ Ownership successfully transferred!")
-        else
-            print(string.format("  ❌ ERROR: Ownership transfer failed! Current owner: %d", newOwner))
-        end
+    -- Notify about property changes
+    if farmlandOwner ~= FarmlandManager.NO_OWNER_FARM_ID then
+        g_messageCenter:publish(MessageType.FARM_PROPERTY_CHANGED, farmlandOwner)
     end
+    if farmId ~= FarmlandManager.NO_OWNER_FARM_ID then
+        g_messageCenter:publish(MessageType.FARM_PROPERTY_CHANGED, farmId)
+    end
+
+    -- Only create the lease object on the server
+    if not g_currentMission:getIsServer() then
+        if NXTenantFarmer and NXTenantFarmer.debug then
+            print("  Skipping lease creation (not server)")
+        end
+        return
+    end
+
+    -- Create the FieldLeaseAgreement object (networked game object)
+    local fieldLeaseAgreement = FieldLeaseAgreement.new(
+        g_currentMission:getIsServer(), 
+        g_currentMission:getIsClient()
+    )
+
+    fieldLeaseAgreement.farmlandId = farmlandId
+    fieldLeaseAgreement.farmId = farmId
+    fieldLeaseAgreement.price = price
+    fieldLeaseAgreement.duration = 0
+    fieldLeaseAgreement.originalOwner = farmlandOwner
+    
+    -- Register the object with the game engine (enables networking)
+    fieldLeaseAgreement:register()
+
+    self.fieldLeaseAgreements[farmlandId] = fieldLeaseAgreement
+    
+    if NXTenantFarmer and NXTenantFarmer.debug then
+        print(string.format("  ✅ Lease created and registered as game object"))
+        print("=== End lease() ===")
+    end
+end
+
+--- Terminate a lease agreement (exactly like working mod)
+-- @param farmlandId number The ID of the farmland
+-- @param farmId number The ID to return ownership to (use NO_OWNER_FARM_ID for NPC)
+function LeaseManager:terminateLease(farmlandId, farmId)
+    if NXTenantFarmer and NXTenantFarmer.debug then
+        print("=== LeaseManager:terminateLease() ===")
+        print(string.format("  Farmland ID: %d", farmlandId))
+        print(string.format("  Return to Farm ID: %d", farmId))
+    end
+
+    local farmlandOwner = g_farmlandManager:getFarmlandOwner(farmlandId)
+    
+    -- Transfer ownership back
+    g_farmlandManager:setLandOwnership(farmlandId, farmId)
     
     -- Notify about property changes
     if farmlandOwner ~= FarmlandManager.NO_OWNER_FARM_ID then
@@ -122,280 +106,314 @@ function LeaseManager:createLease(farmlandId, farmId, monthlyPrice)
         g_messageCenter:publish(MessageType.FARM_PROPERTY_CHANGED, farmId)
     end
     
-    -- Create the lease record
-    self.activeLeases[farmlandId] = {
-        farmlandId = farmlandId,
-        farmId = farmId,
-        monthlyPrice = monthlyPrice,
-        duration = 0,
-        startMonth = g_currentMission.environment.currentDayInPeriod,
-        originalOwner = farmlandOwner  -- Store original owner to restore on termination
-    }
-    
-    if NXTenantFarmer.debug then
-        print("--- LeaseManager: Created lease for farmland " .. farmlandId .. " at " .. monthlyPrice .. "/mo")
-        print("=== End createLease() ===")
+    -- Delete the lease object
+    local fieldLeaseAgreement = self.fieldLeaseAgreements[farmlandId]
+    if fieldLeaseAgreement ~= nil then
+        fieldLeaseAgreement:delete()
     end
+    self.fieldLeaseAgreements[farmlandId] = nil
     
-    return true
-end
-
---- Terminate a lease agreement
--- @param farmlandId number The ID of the farmland
-function LeaseManager:terminateLease(farmlandId)
-    if not self.activeLeases[farmlandId] then
-        if NXTenantFarmer.debug then
-            print("--- LeaseManager: No active lease found for farmland: " .. tostring(farmlandId))
-        end
-        return false
-    end
-    
-    local lease = self.activeLeases[farmlandId]
-    
-    if NXTenantFarmer.debug then
-        print("=== LeaseManager:terminateLease() ===")
-        print(string.format("  Farmland ID: %d", farmlandId))
-        print(string.format("  Current Owner (tenant): %d", lease.farmId))
-        print(string.format("  Original Owner: %d", lease.originalOwner or FarmlandManager.NO_OWNER_FARM_ID))
-    end
-    
-    -- ✅ CRITICAL: Return ownership to original owner (or NO_OWNER)
-    local returnToOwner = lease.originalOwner or FarmlandManager.NO_OWNER_FARM_ID
-    g_farmlandManager:setLandOwnership(farmlandId, returnToOwner)
-    
-    -- Notify about property changes
-    g_messageCenter:publish(MessageType.FARM_PROPERTY_CHANGED, lease.farmId)
-    if returnToOwner ~= FarmlandManager.NO_OWNER_FARM_ID then
-        g_messageCenter:publish(MessageType.FARM_PROPERTY_CHANGED, returnToOwner)
-    end
-    
-    self.activeLeases[farmlandId] = nil
-    
-    if NXTenantFarmer.debug then
-        print("--- LeaseManager: Terminated lease for farmland " .. farmlandId)
+    if NXTenantFarmer and NXTenantFarmer.debug then
+        print("  ✅ Lease terminated and object deleted")
         print("=== End terminateLease() ===")
     end
-    
-    return true
 end
 
---- Get lease information for a farmland
--- @param farmlandId number The ID of the farmland
--- @return table The lease information or nil
-function LeaseManager:getLeaseInfo(farmlandId)
-    return self.activeLeases[farmlandId]
-end
-
---- Update lease duration (called monthly via MessageType.PERIOD_CHANGED)
-function LeaseManager:onMonthChanged()
-    if NXTenantFarmer.debug then
-        print("=== LeaseManager:onMonthChanged() ===")
+--- Process monthly lease payments (exactly like working mod)
+function LeaseManager:onPeriodChanged()
+    if NXTenantFarmer and NXTenantFarmer.debug then
+        print("=== LeaseManager:onPeriodChanged() ===")
         print(string.format("  Active leases: %d", self:getActiveLeaseCount()))
-        print(string.format("  Current mission exists: %s", g_currentMission and "✅" or "❌"))
     end
-    
-    if not g_currentMission then
-        print("❌ ERROR: g_currentMission is nil, cannot process lease payments!")
+
+    -- Only process on server
+    if not g_currentMission:getIsServer() then
+        if NXTenantFarmer and NXTenantFarmer.debug then
+            print("  ⚠️  Skipping: Not server")
+        end
         return
     end
-    
-    for farmlandId, lease in pairs(self.activeLeases) do
-        lease.duration = lease.duration + 1
-        
-        if NXTenantFarmer.debug then
-            print(string.format("  Processing Farmland %d (month %d):", farmlandId, lease.duration))
+
+    for farmlandId, leaseAgreement in pairs(self.fieldLeaseAgreements) do
+        if NXTenantFarmer and NXTenantFarmer.debug then
+            print(string.format("  Processing Farmland %d (month %d):", farmlandId, leaseAgreement.duration))
+            print(string.format("    Charging: %s", g_i18n:formatMoney(leaseAgreement.price, 0, true, true)))
         end
         
         -- Charge the monthly fee
-        local balanceBefore = g_currentMission:getMoney(lease.farmId)
-        
-        -- Use custom MoneyType if available, otherwise use PURCHASE_FARMLAND
-        local moneyType = MoneyType.FIELD_LEASE or MoneyType.PURCHASE_FARMLAND
-        
-        if NXTenantFarmer.debug then
-            print(string.format("    Farm ID: %d", lease.farmId))
-            print(string.format("    Balance before: %s", g_i18n:formatMoney(balanceBefore, 0, true, true)))
-            print(string.format("    Charging: %s", g_i18n:formatMoney(lease.monthlyPrice, 0, true, true)))
-            print(string.format("    MoneyType: %s", moneyType))
-        end
-        
-        -- Deduct the lease payment
-        local success = g_currentMission:addMoney(
-            -lease.monthlyPrice, 
-            lease.farmId, 
-            moneyType, 
+        g_currentMission:addMoney(
+            -leaseAgreement.price, 
+            leaseAgreement.farmId, 
+            MoneyType.FIELD_LEASE, 
             true,   -- showNotification
             true    -- updateFinanceStats
         )
         
-        local balanceAfter = g_currentMission:getMoney(lease.farmId)
+        -- Update duration (this also syncs to clients via dirty flags)
+        leaseAgreement:updateDuration()
         
-        if NXTenantFarmer.debug then
-            print(string.format("    Balance after: %s", g_i18n:formatMoney(balanceAfter, 0, true, true)))
-            print(string.format("    Deduction amount: %s", g_i18n:formatMoney(balanceBefore - balanceAfter, 0, true, true)))
-            print(string.format("    Success: %s", success and "✅" or "❌"))
-            
-            if math.abs((balanceBefore - balanceAfter) - lease.monthlyPrice) > 0.01 then
-                print("    ⚠️  WARNING: Deducted amount doesn't match expected!")
-            end
+        if NXTenantFarmer and NXTenantFarmer.debug then
+            print(string.format("    ✅ Payment processed, duration now: %d months", leaseAgreement.duration))
         end
     end
-    
-    if NXTenantFarmer.debug then
-        print("=== End onMonthChanged() ===")
+
+    if NXTenantFarmer and NXTenantFarmer.debug then
+        print("=== End onPeriodChanged() ===")
     end
+end
+
+--- Calculate the monthly lease price for a farmland
+-- @param farmlandId number The ID of the farmland
+-- @return number The monthly lease price
+function LeaseManager:priceForFarmland(farmlandId)
+    local farmland = g_farmlandManager:getFarmlandById(farmlandId)
+    return farmland.price * self:getPriceMultiplier()
+end
+
+--- Get the price multiplier as a decimal for monthly calculation
+-- @return number The price multiplier (percentage / 100 / 12)
+function LeaseManager:getPriceMultiplier()
+    return (self.priceMultiplier / 100) / 12
+end
+
+--- Get a lease agreement for a specific farmland
+-- @param farmlandId number The ID of the farmland
+-- @return FieldLeaseAgreement The lease agreement or nil
+function LeaseManager:getLeaseAgreement(farmlandId)
+    return self.fieldLeaseAgreements[farmlandId]
+end
+
+--- Check if a farmland is currently leased
+-- @param farmlandId number The ID of the farmland
+-- @return boolean True if leased
+function LeaseManager:isFarmlandLeased(farmlandId)
+    return self.fieldLeaseAgreements[farmlandId] ~= nil
+end
+
+--- Update the price multiplier
+-- @param multiplier number The new multiplier percentage
+function LeaseManager:updatePriceMultiplier(multiplier)
+    if multiplier == self.priceMultiplier then
+        return
+    end
+    self.priceMultiplier = multiplier
+end
+
+--- Update the minimum lease duration
+-- @param minDuration number The new minimum duration in months
+function LeaseManager:updateMinDuration(minDuration)
+    if minDuration == self.minDuration then
+        return
+    end
+    self.minDuration = minDuration
 end
 
 --- Get the number of active leases
 -- @return number Count of active leases
 function LeaseManager:getActiveLeaseCount()
     local count = 0
-    for _ in pairs(self.activeLeases) do
+    for _ in pairs(self.fieldLeaseAgreements) do
         count = count + 1
     end
     return count
 end
 
---- Set the price multiplier
--- @param multiplier number The new price multiplier (percentage)
-function LeaseManager:setPriceMultiplier(multiplier)
-    self.priceMultiplier = multiplier
-    
-    if NXTenantFarmer.debug then
-        print("--- LeaseManager: Price multiplier set to " .. multiplier .. "%")
-    end
+--- Calculate lease price (for backward compatibility with your existing code)
+-- @param farmlandId number The ID of the farmland
+-- @return number The monthly lease price
+function LeaseManager:calculateLeasePrice(farmlandId)
+    return self:priceForFarmland(farmlandId)
 end
 
---- Set the minimum lease duration
--- @param duration number The minimum duration in months
-function LeaseManager:setMinDuration(duration)
-    self.minDuration = duration
-    
-    if NXTenantFarmer.debug then
-        print("--- LeaseManager: Minimum duration set to " .. duration .. " months")
-    end
-end
-
---- Get all leasable farmlands (not owned by player)
--- @param farmId number The player's farm ID
--- @return table Array of farmland IDs available for lease
-function LeaseManager:getLeasableFarmlands(farmId)
-    local leasableFarmlands = {}
-    
-    for farmlandId, farmland in pairs(g_farmlandManager:getFarmlands()) do
-        local owner = g_farmlandManager:getFarmlandOwner(farmlandId)
-        
-        -- Available if: no owner OR owned by NPC (not player's farm)
-        if owner == FarmlandManager.NO_OWNER_FARM_ID or 
-           (owner ~= farmId and owner ~= FarmlandManager.NO_OWNER_FARM_ID) then
-            table.insert(leasableFarmlands, farmlandId)
+--- Create lease (wrapper for your existing code)
+-- @param farmlandId number The ID of the farmland
+-- @param farmId number The ID of the farm leasing
+-- @param monthlyPrice number The monthly price
+-- @return boolean Success
+function LeaseManager:createLease(farmlandId, farmId, monthlyPrice)
+    if self:isFarmlandLeased(farmlandId) then
+        if NXTenantFarmer and NXTenantFarmer.debug then
+            print("--- LeaseManager: Farmland already leased: " .. tostring(farmlandId))
         end
+        return false
     end
     
-    return leasableFarmlands
+    self:lease(farmlandId, farmId, monthlyPrice)
+    return true
 end
 
---- Save lease data
-function LeaseManager:saveToXMLFile(xmlFile, key)
-    xmlFile:setFloat(key .. "#priceMultiplier", self.priceMultiplier)
-    xmlFile:setInt(key .. "#minDuration", self.minDuration)
-    
-    local index = 0
-    for farmlandId, lease in pairs(self.activeLeases) do
-        local leaseKey = string.format("%s.lease(%d)", key, index)
-        xmlFile:setInt(leaseKey .. "#farmlandId", lease.farmlandId)
-        xmlFile:setInt(leaseKey .. "#farmId", lease.farmId)
-        xmlFile:setFloat(leaseKey .. "#monthlyPrice", lease.monthlyPrice)
-        xmlFile:setInt(leaseKey .. "#duration", lease.duration)
-        xmlFile:setInt(leaseKey .. "#startMonth", lease.startMonth)
-        xmlFile:setInt(leaseKey .. "#originalOwner", lease.originalOwner or FarmlandManager.NO_OWNER_FARM_ID)
-        index = index + 1
+--- Get lease info (for backward compatibility)
+-- @param farmlandId number The ID of the farmland
+-- @return table Lease info structure
+function LeaseManager:getLeaseInfo(farmlandId)
+    local agreement = self:getLeaseAgreement(farmlandId)
+    if not agreement then
+        return nil
     end
     
-    if NXTenantFarmer.debug then
-        print("--- LeaseManager: Saved " .. index .. " active leases")
-    end
+    -- Return structure compatible with your existing code
+    return {
+        farmlandId = agreement.farmlandId,
+        farmId = agreement.farmId,
+        monthlyPrice = agreement.price,
+        duration = agreement.duration,
+        originalOwner = agreement.originalOwner,
+        isLease = true
+    }
 end
 
---- Load lease data and restore land ownership
-function LeaseManager:loadFromXMLFile(xmlFile, key)
-    self.priceMultiplier = xmlFile:getFloat(key .. "#priceMultiplier", LeaseManager.DEFAULT_PRICE_MULTIPLIER)
-    self.minDuration = xmlFile:getInt(key .. "#minDuration", LeaseManager.DEFAULT_MIN_DURATION)
-    
-    local index = 0
-    while true do
-        local leaseKey = string.format("%s.lease(%d)", key, index)
-        
-        if not xmlFile:hasProperty(leaseKey) then
-            break
-        end
-        
-        local farmlandId = xmlFile:getInt(leaseKey .. "#farmlandId")
-        local farmId = xmlFile:getInt(leaseKey .. "#farmId")
-        local originalOwner = xmlFile:getInt(leaseKey .. "#originalOwner", FarmlandManager.NO_OWNER_FARM_ID)
-        
-        self.activeLeases[farmlandId] = {
-            farmlandId = farmlandId,
-            farmId = farmId,
-            monthlyPrice = xmlFile:getFloat(leaseKey .. "#monthlyPrice"),
-            duration = xmlFile:getInt(leaseKey .. "#duration"),
-            startMonth = xmlFile:getInt(leaseKey .. "#startMonth"),
-            originalOwner = originalOwner,
-            isLease = true  -- ✅ Mark as lease on load
-        }
-        
-        -- ✅ CRITICAL: Restore land ownership on load
-        g_farmlandManager:setLandOwnership(farmlandId, farmId)
-        
-        if NXTenantFarmer.debug then
-            print(string.format("  Restored lease: Farmland %d → Farm %d", farmlandId, farmId))
-        end
-        
-        index = index + 1
-    end
-    
-    if NXTenantFarmer.debug then
-        print("--- LeaseManager: Loaded " .. index .. " active leases")
-    end
-end
 -- ========================================================================
--- InGameMenuMapFrame Extension - Prevent Selling Leased Fields
+-- SAVE/LOAD SYSTEM (exactly like working mod)
+-- ========================================================================
+
+--- Save all lease agreements to XML
+function LeaseManager.saveToXMLFile()
+    local savegameDirectory = g_currentMission.missionInfo.savegameDirectory
+
+    if savegameDirectory ~= nil then
+        local saveGamePath = savegameDirectory.."/nxTenantFarmer.xml"
+        local key = "nxTenantFarmer"
+        local xmlFile = XMLFile.create("nxTenantFarmer", saveGamePath, key)
+
+        if xmlFile ~= nil then
+            -- Save settings
+            xmlFile:setFloat(key.."#priceMultiplier", g_leaseManager.priceMultiplier)
+            xmlFile:setInt(key.."#minDuration", g_leaseManager.minDuration)
+
+            -- Save all lease agreements
+            local index = 0
+            for _, fieldLeaseAgreement in pairs(g_leaseManager.fieldLeaseAgreements) do
+                local leaseKey = string.format(key..".fieldLeaseAgreement(%d)", index)
+                fieldLeaseAgreement:saveToXMLFile(xmlFile, leaseKey)
+                index = index + 1
+            end
+
+            xmlFile:save()
+            xmlFile:delete()
+            
+            if NXTenantFarmer and NXTenantFarmer.debug then
+                print(string.format("--- LeaseManager: Saved %d lease agreements to %s", index, saveGamePath))
+            end
+        end
+    end
+end
+
+--- Load all lease agreements from XML
+function LeaseManager.loadFromXMLFile()
+    local savegameDirectory = g_currentMission.missionInfo.savegameDirectory
+
+    if savegameDirectory ~= nil then
+        local filename = savegameDirectory.."/nxTenantFarmer.xml"
+        local key = "nxTenantFarmer"
+        local xmlFile = XMLFile.loadIfExists("nxTenantFarmer", filename, key)
+
+        if xmlFile ~= nil then
+            -- Load settings
+            g_leaseManager.priceMultiplier = xmlFile:getFloat(key.."#priceMultiplier", LeaseManager.priceMultiplier)
+            g_leaseManager.minDuration = xmlFile:getInt(key.."#minDuration", LeaseManager.minDuration)
+
+            -- Load all lease agreements
+            local index = 0
+            while true do
+                local leaseKey = string.format(key..".fieldLeaseAgreement(%d)", index)
+
+                if not xmlFile:hasProperty(leaseKey) then
+                    break
+                end
+
+                -- Create and load the lease agreement object
+                local fieldLeaseAgreement = FieldLeaseAgreement.new(true, g_client ~= nil)
+                if fieldLeaseAgreement:loadFromXMLFile(xmlFile, leaseKey) then
+                    -- Register the object with the game
+                    fieldLeaseAgreement:register()
+                    
+                    -- Restore land ownership
+                    g_farmlandManager:setLandOwnership(
+                        fieldLeaseAgreement.farmlandId, 
+                        fieldLeaseAgreement.farmId
+                    )
+                    
+                    -- Add to manager
+                    g_leaseManager.fieldLeaseAgreements[fieldLeaseAgreement.farmlandId] = fieldLeaseAgreement
+                    
+                    if NXTenantFarmer and NXTenantFarmer.debug then
+                        print(string.format("  Restored lease: Farmland %d → Farm %d (Duration: %d months)", 
+                            fieldLeaseAgreement.farmlandId, 
+                            fieldLeaseAgreement.farmId,
+                            fieldLeaseAgreement.duration))
+                    end
+                else
+                    fieldLeaseAgreement:delete()
+                end
+
+                index = index + 1
+            end
+            
+            xmlFile:delete()
+            
+            if NXTenantFarmer and NXTenantFarmer.debug then
+                print(string.format("--- LeaseManager: Loaded %d lease agreements from %s", index, filename))
+            end
+        end
+    end
+end
+
+-- Hook into the save/load system (exactly like working mod)
+FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(
+    FSCareerMissionInfo.saveToXMLFile, 
+    LeaseManager.saveToXMLFile
+)
+
+Mission00.loadItemsFinished = Utils.appendedFunction(
+    Mission00.loadItemsFinished, 
+    LeaseManager.loadFromXMLFile
+)
+
+-- ========================================================================
+-- PREVENT SELLING LEASED FIELDS
 -- ========================================================================
 
 --- Hook into InGameMenuMapFrame to hide sell button for leased fields
--- This prevents users from selling leased farmlands by removing the UI option
 local function setMapInputContext_Extension(self, superFunc, enterVehicleActive, resetVehicleActive, sellVehicleActive, visitPlaceActive, setMarkerActive, removeMarkerActive, buyFarmlandActive, sellFarmlandActive, manageActive)
     
-    -- ✅ CRITICAL: Prevent selling leased farmlands
+    -- Prevent selling leased farmlands
     if sellFarmlandActive and self.selectedFarmland ~= nil then
         local selectedFarmland = self.selectedFarmland
         
-        -- Check if this farmland is leased by the player
-        if NXTenantFarmer and NXTenantFarmer.leaseManager then
-            local lease = NXTenantFarmer.leaseManager:getLeaseInfo(selectedFarmland.id)
+        -- Check if this farmland is leased
+        if g_leaseManager then
+            local leaseAgreement = g_leaseManager:getLeaseAgreement(selectedFarmland.id)
             
-            -- If there's an active lease for this farmland
-            if lease ~= nil and lease.isLease then
-                -- Hide the sell button by setting sellFarmlandActive to false
+            if leaseAgreement ~= nil then
+                -- Hide the sell button
                 sellFarmlandActive = false
                 
-                if NXTenantFarmer.debug then
+                if NXTenantFarmer and NXTenantFarmer.debug then
                     print(string.format("--- LeaseManager: Disabled sell button for leased farmland %d", selectedFarmland.id))
                 end
             end
         end
     end
     
-    -- Call the original function with potentially modified sellFarmlandActive
+    -- Call the original function
     superFunc(self, enterVehicleActive, resetVehicleActive, sellVehicleActive, visitPlaceActive, setMarkerActive, removeMarkerActive, buyFarmlandActive, sellFarmlandActive, manageActive)
 end
 
--- Apply the hook
 InGameMenuMapFrame.setMapInputContext = Utils.overwrittenFunction(
     InGameMenuMapFrame.setMapInputContext, 
     setMapInputContext_Extension
 )
 
+-- ========================================================================
+-- CREATE GLOBAL MANAGER INSTANCE (exactly like working mod)
+-- ========================================================================
+
 if NXTenantFarmer and NXTenantFarmer.debug then
-    print("--- LeaseManager: Hooked InGameMenuMapFrame.setMapInputContext to prevent selling leased farmlands")
+    print("--- LeaseManager: Creating global g_leaseManager instance")
+end
+
+g_leaseManager = LeaseManager.new()
+
+if NXTenantFarmer and NXTenantFarmer.debug then
+    print("--- LeaseManager: Global instance created successfully")
 end

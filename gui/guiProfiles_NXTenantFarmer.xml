@@ -98,6 +98,28 @@
         <size value="100% 50px"/>
     </Profile>
 
+    <!-- ✨ NEW: Vertical Footer Styles (Net Worth Tracker style) -->
+    <Profile name="ingameMenuNXTenantFarmerFooterBoxVertical" extends="baseReference" with="anchorBottomStretchingX">
+        <size value="100% 100px"/>
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerFooterLabel" extends="baseReference">
+        <imageColor value="0 0 0 0" />
+        <textFocusedColor value="$preset_fs25_colorMainHighlight" />
+        <textHighlightedColor value="$preset_fs25_colorMainHighlight" />
+        <textSize value="16px" />
+        <textBold value="true" />
+        <textUpperCase value="true" />
+        <textColor value="$preset_colorWhite_50" />
+        <textAlignment value="left" />
+        <textDisabledColor value="$preset_colorDisabled" />
+    </Profile>
+
+    <Profile name="ingameMenuNXTenantFarmerFooterValue" extends="ingameMenuNXTenantFarmerFooterLabel" with="anchorStretchingYRight">
+        <textAlignment value="right" />
+        <textColor value="$preset_colorWhite" />
+    </Profile>
+
     <!-- Dialog Styles -->
     <Profile name="nxTenantFarmerDialogFrame" extends="fs25_dialogBg">
         <size value="700px 850px"/>
