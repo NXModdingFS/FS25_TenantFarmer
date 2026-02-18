@@ -7,10 +7,15 @@ NXTenantFarmer.debug = true
 -- Load all required scripts in correct order
 source(NXTenantFarmer.dir .. "core/MoneyTypeExtension.lua")
 source(NXTenantFarmer.dir .. "core/FinanceStatsExtension.lua")
-source(NXTenantFarmer.dir .. "core/FieldLeaseAgreement.lua")  
+source(NXTenantFarmer.dir .. "core/FieldLeaseAgreement.lua")
 source(NXTenantFarmer.dir .. "scripts/LeaseManager.lua")
-source(NXTenantFarmer.dir .. "core/FieldInfoExtension.lua")  -- Fix owner display and add tenant info
+source(NXTenantFarmer.dir .. "core/FieldInfoExtension.lua")
 source(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.lua")
+-- RentManager loads AFTER the GUI lua so InGameMenuCombined is defined,
+-- allowing it to wrap InGameMenuCombined.new and extend the button list.
+-- g_rentManager is created at the bottom of RentManager.lua, so it exists
+-- before loadMap() is called.
+source(NXTenantFarmer.dir .. "scripts/RentManager.lua")
 source(NXTenantFarmer.dir .. "scripts/FieldManager.lua")
 source(NXTenantFarmer.dir .. "scripts/TenantManager.lua")
 
@@ -20,8 +25,9 @@ function NXTenantFarmer:loadMap()
         print("=== NXTenantFarmer Loading ===")
     end
 
-    -- ✅ Use the global LeaseManager instance (created when LeaseManager.lua loaded)
+    -- Use the global manager instances (created when their .lua files loaded)
     self.leaseManager = g_leaseManager
+    self.rentManager  = g_rentManager
 
     -- Initialize TenantManager
     self.tenantManager = TenantManager:new()
@@ -30,7 +36,7 @@ function NXTenantFarmer:loadMap()
     g_gui:loadProfiles(NXTenantFarmer.dir .. "gui/guiProfiles_NXTenantFarmer.xml")
 
     -- Load main menu screen
-    local guiTenantFarmer = InGameMenuCombined.new(g_i18n, g_messageCenter) 
+    local guiTenantFarmer = InGameMenuCombined.new(g_i18n, g_messageCenter)
     g_gui:loadGui(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.xml", "ingameMenuNXTenantFarmer", guiTenantFarmer, true)
     
     self.fixInGameMenu(guiTenantFarmer, "ingameMenuNXTenantFarmer", {0,0,1024,1024}, 9, self:makeIsMenuEnabledPredicate())
@@ -40,10 +46,11 @@ function NXTenantFarmer:loadMap()
     if self.debug then
         print("=== NXTenantFarmer Loaded Successfully ===")
         print(string.format("  LeaseManager (global): %s", g_leaseManager and "✅" or "❌"))
-        print(string.format("  LeaseManager (local ref): %s", self.leaseManager and "✅" or "❌"))
+        print(string.format("  RentManager  (global): %s", g_rentManager  and "✅" or "❌"))
         print(string.format("  TenantManager: %s", self.tenantManager and "✅" or "❌"))
         print(string.format("  Custom MoneyType: %s", MoneyType.FIELD_LEASE and "✅" or "❌"))
-        print(string.format("  Active leases: %d", g_leaseManager:getActiveLeaseCount()))
+        print(string.format("  Active leases:     %d", g_leaseManager and g_leaseManager:getActiveLeaseCount() or 0))
+        print(string.format("  Active rent-outs:  %d", g_rentManager  and g_rentManager:getActiveRentCount()  or 0))
     end
 end
 
@@ -108,14 +115,12 @@ function NXTenantFarmer.fixInGameMenu(frame, pageName, uvs, position, predicateF
     inGameMenu:rebuildTabList()
 end
 
--- ✅ NOTE: Save/load is now handled directly by LeaseManager
--- No need for separate hooks here - LeaseManager.lua handles:
--- - FSCareerMissionInfo.saveToXMLFile hook
--- - Mission00.loadItemsFinished hook
+-- NOTE: Save/load is handled directly by LeaseManager and RentManager.
+-- Both hook into FSCareerMissionInfo.saveToXMLFile and Mission00.loadItemsFinished.
 
 addModEventListener(NXTenantFarmer)
 
 if NXTenantFarmer.debug then
     print("--- NXTenantFarmer: System initialized, waiting for map load")
-    print("--- NXTenantFarmer: Save/load system integrated via LeaseManager")
+    print("--- NXTenantFarmer: LeaseManager + RentManager integrated")
 end

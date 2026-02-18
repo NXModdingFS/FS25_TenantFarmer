@@ -95,6 +95,7 @@ function InGameMenuCombined:onGuiSetupFinished()
         print("--- fieldTable exists:",       self.fieldTable ~= nil)
         print("--- rentedFieldsTable exists:", self.rentedFieldsTable ~= nil)
         print("--- leaseFieldsTable exists:",  self.leaseFieldsTable ~= nil)
+        print("--- rentedOutFieldsTable exists:", self.rentedOutFieldsTable ~= nil)
     end
     
     if self.fieldTable then
@@ -116,6 +117,13 @@ function InGameMenuCombined:onGuiSetupFinished()
         self.leaseFieldsTable:setDelegate(self)
     else
         print("ERROR: leaseFieldsTable not found!")
+    end
+
+    if self.rentedOutFieldsTable then
+        self.rentedOutFieldsTable:setDataSource(self)
+        self.rentedOutFieldsTable:setDelegate(self)
+    else
+        print("ERROR: rentedOutFieldsTable not found!")
     end
 end
 
@@ -212,6 +220,7 @@ function InGameMenuCombined:updateSubCategoryPages(state)
         self:updateFieldFooter()
     elseif state == self.CATEGORIES.RENTED_FIELDS then
         if self.rentedFieldsTable then self.rentedFieldsTable:reloadData() end
+        if self.rentedOutFieldsTable then self.rentedOutFieldsTable:reloadData() end
         self:updateTenantFooter()
     elseif state == self.CATEGORIES.LEASE_MANAGER then
         if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
@@ -232,6 +241,7 @@ function InGameMenuCombined:updateContent()
     if self.fieldTable       then self.fieldTable:reloadData()       end
     if self.rentedFieldsTable then self.rentedFieldsTable:reloadData() end
     if self.leaseFieldsTable  then self.leaseFieldsTable:reloadData()  end
+    if self.rentedOutFieldsTable then self.rentedOutFieldsTable:reloadData() end
     
     self:updateBalance()
 end
@@ -265,11 +275,23 @@ function InGameMenuCombined:updateFieldFooter()
     if self.yourTotalArea then
         self.yourTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.yourArea), g_i18n:getAreaUnit()))
     end
-    if self.totalFieldsCount then
-        self.totalFieldsCount:setText(string.format("%d", stats.totalFields))
+
+    -- Rented-out stats in the footer
+    local rentedOutCount  = 0
+    local monthlyIncome   = 0
+    if g_rentManager then
+        for farmlandId, agreement in pairs(g_rentManager.fieldRentAgreements) do
+            if agreement.farmId == g_currentMission:getFarmId() then
+                rentedOutCount = rentedOutCount + 1
+                monthlyIncome  = monthlyIncome + agreement.price
+            end
+        end
     end
-    if self.totalArea then
-        self.totalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.totalArea), g_i18n:getAreaUnit()))
+    if self.rentedOutCount then
+        self.rentedOutCount:setText(string.format("%d", rentedOutCount))
+    end
+    if self.totalRentalIncome then
+        self.totalRentalIncome:setText(g_i18n:formatMoney(monthlyIncome, 0, true, true) .. "/mo")
     end
 end
 
@@ -291,24 +313,61 @@ function InGameMenuCombined:updateLeaseFooter()
 end
 
 function InGameMenuCombined:updateTenantFooter()
-    if not NXTenantFarmer.tenantManager then
-        return
+    -- Section 1: fields leased FROM NPCs (you are the tenant, you pay)
+    if NXTenantFarmer.tenantManager then
+        local tenantFields = self.fieldManager:getRentedFields()
+        local stats = NXTenantFarmer.tenantManager:getTenantStatistics(tenantFields)
+        
+        if self.tenantFieldsCount then
+            self.tenantFieldsCount:setText(string.format("%d", stats.totalFields))
+        end
+        if self.tenantTotalArea then
+            self.tenantTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.totalArea), g_i18n:getAreaUnit()))
+        end
+        if self.tenantMonthlyRent then
+            self.tenantMonthlyRent:setText(g_i18n:formatMoney(stats.totalMonthlyRent, 0, true, true) .. "/mo")
+        end
+        if self.tenantTotalPaid then
+            self.tenantTotalPaid:setText(g_i18n:formatMoney(stats.totalPaid, 0, true, true))
+        end
     end
-    
-    local tenantFields = self.fieldManager:getRentedFields()
-    local stats = NXTenantFarmer.tenantManager:getTenantStatistics(tenantFields)
-    
-    if self.tenantFieldsCount then
-        self.tenantFieldsCount:setText(string.format("%d", stats.totalFields))
+
+    -- Section 2: fields rented OUT to NPCs (NPC is the tenant, you receive income)
+    local rentedOutFields = {}
+    if g_rentManager then
+        local playerFarmId = g_currentMission:getFarmId()
+        for farmlandId, agreement in pairs(g_rentManager.fieldRentAgreements) do
+            if agreement.farmId == playerFarmId then
+                local farmland = g_farmlandManager:getFarmlandById(farmlandId)
+                if farmland then
+                    table.insert(rentedOutFields, { farmland = farmland, agreement = agreement })
+                end
+            end
+        end
     end
-    if self.tenantTotalArea then
-        self.tenantTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.totalArea), g_i18n:getAreaUnit()))
+
+    local roCount       = #rentedOutFields
+    local roArea        = 0
+    local roMonthly     = 0
+    local roTotalEarned = 0
+    for _, e in ipairs(rentedOutFields) do
+        roArea        = roArea + e.farmland.areaInHa
+        roMonthly     = roMonthly + e.agreement.price
+        -- Total earned = price * (duration + 1) same logic as TenantManager:getTotalPaid
+        roTotalEarned = roTotalEarned + e.agreement.price * (e.agreement.duration + 1)
     end
-    if self.tenantMonthlyRent then
-        self.tenantMonthlyRent:setText(g_i18n:formatMoney(stats.totalMonthlyRent, 0, true, true))
+
+    if self.rentedOutCount then
+        self.rentedOutCount:setText(string.format("%d", roCount))
     end
-    if self.tenantTotalPaid then
-        self.tenantTotalPaid:setText(g_i18n:formatMoney(stats.totalPaid, 0, true, true))
+    if self.rentedOutTotalArea then
+        self.rentedOutTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(roArea), g_i18n:getAreaUnit()))
+    end
+    if self.totalRentalIncome then
+        self.totalRentalIncome:setText(g_i18n:formatMoney(roMonthly, 0, true, true) .. "/mo")
+    end
+    if self.totalRentalEarned then
+        self.totalRentalEarned:setText(g_i18n:formatMoney(roTotalEarned, 0, true, true))
     end
 end
 
@@ -565,6 +624,8 @@ function InGameMenuCombined:getNumberOfItemsInSection(list, section)
         return #self.fieldManager:getRentedFields()
     elseif list == self.leaseFieldsTable then
         return #self.fieldManager:getLeaseFields()
+    elseif list == self.rentedOutFieldsTable then
+        return #self:getRentedOutFields()
     end
     return 0
 end
@@ -576,6 +637,8 @@ function InGameMenuCombined:populateCellForItemInSection(list, section, index, c
         self:populateRentedFieldCell(cell, index)
     elseif list == self.leaseFieldsTable then
         self:populateLeaseFieldCell(cell, index)
+    elseif list == self.rentedOutFieldsTable then
+        self:populateRentedOutFieldCell(cell, index)
     end
 end
 
@@ -621,6 +684,22 @@ function InGameMenuCombined:populateFieldCell(cell, index)
             iconAttr:setVisible(false)
         end
     end
+
+    -- Rental income: how much the player would earn (or is earning) per month
+    local farmlandId = entry.farmland.id
+    local incomeText = "--"
+    if g_rentManager and g_rentManager:isFarmlandRentedOut(farmlandId) then
+        -- Field is currently rented out - show actual income in green
+        local agreement = g_rentManager:getRentAgreement(farmlandId)
+        incomeText = g_i18n:formatMoney(agreement.price, 0, true, true) .. "/mo"
+        safeSetColor("rentalIncome", { 0, 1, 0, 1 })
+    elseif g_rentManager then
+        -- Field is not rented out - show potential income
+        local potentialRent = g_rentManager:priceForFarmland(farmlandId)
+        incomeText = g_i18n:formatMoney(potentialRent, 0, true, true) .. "/mo"
+        safeSetColor("rentalIncome", { 1, 1, 1, 0.5 })
+    end
+    safeSetText("rentalIncome", incomeText)
 end
 
 function InGameMenuCombined:populateRentedFieldCell(cell, index)
@@ -758,6 +837,64 @@ function InGameMenuCombined:populateLeaseFieldCell(cell, index)
     end
 end
 
+function InGameMenuCombined:populateRentedOutFieldCell(cell, index)
+    local entries = self:getRentedOutFields()
+    local entry   = entries[index]
+    if not entry then return end
+
+    local function safeSetText(n, t)
+        local a = cell:getAttribute(n)
+        if a and a.setText then a:setText(t) end
+    end
+
+    safeSetText("rentedOutFieldName",    entry.farmland.name)
+    safeSetText("rentedOutFarmlandArea", string.format("%.2f %s", g_i18n:getArea(entry.farmlandArea), g_i18n:getAreaUnit()))
+
+    -- Owner (player's farm)
+    local function safeSetColor(n, c)
+        local a = cell:getAttribute(n)
+        if a then a.textColor = c end
+    end
+    safeSetText("rentedOutOwner", entry.ownerName or g_i18n:getText("ownerYou"))
+    if entry.ownerColor then
+        safeSetColor("rentedOutOwner", entry.ownerColor)
+    end
+
+    -- Tenant (NPC)
+    safeSetText("rentedOutTenant", entry.tenantName or "NPC")
+
+    if entry.fieldArea ~= nil then
+        safeSetText("rentedOutFieldArea", string.format("%.2f %s", g_i18n:getArea(entry.fieldArea), g_i18n:getAreaUnit()))
+    else
+        safeSetText("rentedOutFieldArea", "--")
+    end
+
+    -- Crop info
+    safeSetText("rentedOutCrop",      entry.cropName or "--")
+    safeSetText("rentedOutCropState", "--")
+
+    local iconAttr = cell:getAttribute("rentedOutFtIcon")
+    if iconAttr then
+        if entry.fruitType then
+            iconAttr:setImageFilename(entry.fruitType.fillType.hudOverlayFilename)
+            iconAttr:setVisible(true)
+        else
+            iconAttr:setVisible(false)
+        end
+    end
+
+    -- Rental income (what the NPC pays the player each month)
+    safeSetText("rentedOutIncome",   g_i18n:formatMoney(entry.monthlyRent, 0, true, true) .. "/mo")
+
+    -- Tenancy duration
+    local dur = entry.duration or 0
+    if dur == 1 then
+        safeSetText("rentedOutDuration", "1 " .. g_i18n:getText("ui_month"))
+    else
+        safeSetText("rentedOutDuration", dur .. " " .. g_i18n:getText("ui_months"))
+    end
+end
+
 function InGameMenuCombined:onListSelectionChanged(list, section, index)
     if list == self.fieldTable then
         self.selectedFieldIndex = index
@@ -771,6 +908,10 @@ function InGameMenuCombined:onListSelectionChanged(list, section, index)
         end
     elseif list == self.leaseFieldsTable then
         self.selectedLeaseFieldIndex = index
+    elseif list == self.rentedOutFieldsTable then
+        self.selectedRentedOutFieldIndex = index
+        -- Terminate Tenancy button is managed by RentManager.lua hook
+        self:setMenuButtonInfoDirty()
     end
 end
 

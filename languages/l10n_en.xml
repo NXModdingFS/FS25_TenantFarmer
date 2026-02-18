@@ -22,7 +22,7 @@
         <text name="ui_header_field_area" text="Field Area"/>
         <text name="ui_header_crop" text="Crop"/>
         <text name="ui_header_crop_state" text="Crop State"/>
-        <text name="ui_header_actions" text="Actions"/>
+        <text name="ui_header_rental_income" text="Rental Income"/>
         <text name="ui_header_lease_costs" text="Lease Costs"/>
         
         <!-- Footer - Field Page -->
@@ -78,7 +78,47 @@
         <text name="ui_terminate_confirm_text" text="Do you want to terminate the lease for %s? The field will be returned to its owner."/>
         <text name="ui_terminate_success" text="Successfully terminated lease for %s. The field has been returned to its owner."/>
         <text name="ui_terminate_failed" text="Failed to terminate lease."/>
-        
+
+        <!-- ================================================================ -->
+        <!-- Rent Manager - Rent Out to NPC                                   -->
+        <!-- ================================================================ -->
+
+        <!-- Buttons -->
+        <text name="ui_rent_field" text="Rent Field"/>
+        <text name="ui_terminate_tenancy" text="Terminate Tenancy"/>
+
+        <!-- Rent Out Dialog Messages -->
+        <text name="ui_rent_no_selection" text="Please select one of your fields to rent out."/>
+        <text name="ui_rent_already_rented" text="This field is already rented out to an NPC."/>
+        <text name="ui_rent_leased_field" text="You cannot rent out a field you are currently leasing from an NPC."/>
+        <text name="ui_rent_confirm_title" text="Rent Out Field"/>
+        <text name="ui_rent_confirm_text" text="Rent out %s to an NPC for %s/month?&#10;The NPC will farm the field and pay you each month."/>
+        <text name="ui_rent_success" text="Field %s is now rented to an NPC for %s/month. You will be paid monthly."/>
+        <text name="ui_rent_failed" text="Failed to rent out the field. Please try again."/>
+
+        <!-- Rented-Out Field Column Headers -->
+        <text name="ui_header_npc_tenant" text="NPC Tenant"/>
+        <text name="ui_header_rent_income" text="Rent Income"/>
+        <text name="ui_header_tenancy_duration" text="Tenancy"/>
+
+        <!-- Tenant Manager section labels -->
+        <text name="ui_section_leased_fields" text="Fields You Are Leasing"/>
+        <text name="ui_section_rented_out_fields" text="Fields Rented Out to NPC"/>
+
+        <!-- Footer - Rented Out Fields -->
+        <text name="ui_rented_out_summary" text="RENTED OUT SUMMARY"/>
+        <text name="ui_rented_out_fields" text="Rented Out:"/>
+        <text name="ui_rented_out_area" text="Rented Area:"/>
+        <text name="ui_monthly_income" text="Monthly Income:"/>
+        <text name="ui_total_earned" text="Total Earned:"/>
+
+        <!-- Terminate Tenancy Dialog Messages -->
+        <text name="ui_terminate_tenancy_no_selection" text="Please select a rented-out field to terminate."/>
+        <text name="ui_terminate_tenancy_confirm_title" text="Terminate Tenancy"/>
+        <text name="ui_terminate_tenancy_confirm_text" text="Terminate the NPC tenancy for %s?&#10;The field will be returned to you immediately."/>
+        <text name="ui_terminate_tenancy_success" text="NPC tenancy for %s has ended. The field has been returned to you."/>
+        <text name="ui_terminate_tenancy_failed" text="Failed to terminate NPC tenancy."/>
+
         <!-- Growth States (from base game) -->
         <text name="ui_growthMapCut" text="Cut"/>
         <text name="ui_growthMapWithered" text="Withered"/>

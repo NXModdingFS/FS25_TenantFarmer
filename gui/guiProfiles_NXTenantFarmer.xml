@@ -55,6 +55,11 @@
         <absoluteSizeOffset value="0px 80px" />
     </Profile>
 
+    <!-- Half-height list for use when two tables share a page vertically -->
+    <Profile name="ingameMenuNXTenantFarmerListHalf" extends="emptyPanel" with="anchorTopStretchingX pivotTopLeft">
+        <size value="100% 200px" />
+    </Profile>
+
     <Profile name="ingameMenuNXTenantFarmerListItem" extends="baseReference" with="anchorTopStretchingX alternating">
         <height value="32px"/>
         <imageColor value="$preset_fs25_colorGrey" />
@@ -93,12 +98,17 @@
         <absoluteSizeOffset value="0px 80px" />
     </Profile>
 
-    <!-- Footer Box -->
+    <!-- Footer Box - standard single-row footer -->
     <Profile name="ingameMenuNXTenantFarmerFooterBox" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 50px"/>
     </Profile>
 
-    <!-- ✨ NEW: Vertical Footer Styles (Net Worth Tracker style) -->
+    <!-- Double footer: same height as original vertical footer, anchored to bottom -->
+    <Profile name="ingameMenuNXTenantFarmerFooterBoxDouble" extends="baseReference" with="anchorBottomStretchingX">
+        <size value="100% 100px"/>
+    </Profile>
+
+    <!-- Original vertical footer (kept for other uses) -->
     <Profile name="ingameMenuNXTenantFarmerFooterBoxVertical" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 100px"/>
     </Profile>
@@ -115,7 +125,22 @@
         <textDisabledColor value="$preset_colorDisabled" />
     </Profile>
 
+    <!-- Value anchored to the far right edge of the parent (original style, used by right column) -->
     <Profile name="ingameMenuNXTenantFarmerFooterValue" extends="ingameMenuNXTenantFarmerFooterLabel" with="anchorStretchingYRight">
+        <textAlignment value="right" />
+        <textColor value="$preset_colorWhite" />
+    </Profile>
+
+    <!-- Value for the left column: full-height stretch from the left, text right-aligned.
+         Mirrors FooterValue so both columns share the same vertical reference point. -->
+    <Profile name="ingameMenuNXTenantFarmerFooterValueLeft" extends="ingameMenuNXTenantFarmerFooterLabel" with="anchorStretchingYLeft">
+        <textAlignment value="right" />
+        <textColor value="$preset_colorWhite" />
+    </Profile>
+
+    <!-- Value at a fixed midpoint X (used by left column so it doesn't bleed into right column) -->
+    <Profile name="ingameMenuNXTenantFarmerFooterValueMid" extends="ingameMenuNXTenantFarmerFooterLabel">
+        <size value="60px 24px"/>
         <textAlignment value="right" />
         <textColor value="$preset_colorWhite" />
     </Profile>
