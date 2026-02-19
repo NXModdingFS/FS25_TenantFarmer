@@ -135,8 +135,10 @@
         <text name="ui_landlord" text="Landlord"/>
         
         <!-- Finance Tracking -->
-        <text name="statisticFieldLease" text="Tenant Lease"/>
-        <text name="moneyTypeFieldLease" text="Tenancy Payment"/>
+        <text name="statisticFieldLease" text="Tenancy Lease"/>
+        <text name="moneyTypeFieldLease" text="Tenancy Lease"/>
+        <text name="statisticFieldRent"  text="Rental Income"/>
+        <text name="moneyTypeFieldRent"  text="Rental Income"/>
         
         <!-- Error Messages -->
         <text name="ui_cannotSellLeasedLand" text="Cannot sell leased land. You must terminate the lease first."/>

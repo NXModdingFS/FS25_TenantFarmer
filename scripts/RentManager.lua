@@ -234,7 +234,7 @@ function RentManager:onPeriodChanged()
         g_currentMission:addMoney(
             agreement.price,
             agreement.farmId,       -- the player's farm receives the payment
-            MoneyType.FIELD_LEASE,  -- reuse the same money type for finance tracking
+            MoneyType.FIELD_RENT,   -- rental income tracked separately from lease payments
             true,                   -- showNotification
             true                    -- updateFinanceStats
         )
@@ -447,20 +447,17 @@ local original_InGameMenuCombined_new = InGameMenuCombined.new
 function InGameMenuCombined.new(i18n, messageCenter)
     local self = original_InGameMenuCombined_new(i18n, messageCenter)
 
-    -- ---- "Rent Field" button (Field Overview tab) -------------------------
+    -- "Rent Field" button (Field Overview tab)
     self.rentFieldButtonInfo = {
         text          = string.upper(g_i18n:getText("ui_rent_field") or "RENT FIELD"),
         inputAction   = InputAction.MENU_EXTRA_2,
-        disabled      = true,   -- enabled only on Field Overview page with a selection
+        disabled      = true,
         callback      = function()
             self:onRentFieldClicked()
         end
     }
 
-    -- ---- "Terminate Tenancy" button (Tenant Manager / Rented Fields tab) --
-    -- Note: the existing terminateLeaseButtonInfo handles the *tenant* ending
-    -- a lease they took on.  This new button handles the *landlord* (player)
-    -- ending a rent agreement on a field they rented OUT.
+    -- "Terminate Tenancy" button (Rented Fields tab - rented-out list)
     self.terminateTenancyButtonInfo = {
         text          = string.upper(g_i18n:getText("ui_terminate_tenancy") or "TERMINATE TENANCY"),
         inputAction   = InputAction.MENU_CANCEL,
@@ -470,42 +467,11 @@ function InGameMenuCombined.new(i18n, messageCenter)
         end
     }
 
-    -- Re-register all buttons (including the two new ones)
-    self:setMenuButtonInfo({
-        self.backButtonInfo,
-        self.refreshButtonInfo,
-        self.leaseButtonInfo,
-        self.terminateLeaseButtonInfo,
-        self.rentFieldButtonInfo,
-        self.terminateTenancyButtonInfo,
-    })
+    -- Note: we do NOT call setMenuButtonInfo here.
+    -- updateSubCategoryPages() in InGameMenuNXTenantFarmer.lua rebuilds
+    -- the button list per-page and will include these buttons where appropriate.
 
     return self
-end
-
--- ---------------------------------------------------------------------------
--- Extend updateSubCategoryPages to manage the new button states
--- ---------------------------------------------------------------------------
-local original_updateSubCategoryPages = InGameMenuCombined.updateSubCategoryPages
-function InGameMenuCombined:updateSubCategoryPages(state)
-    original_updateSubCategoryPages(self, state)
-
-    if state == InGameMenuCombined.CATEGORIES.FIELD_OVERVIEW then
-        -- "Rent Field" is available when on Field Overview with a selection
-        self.rentFieldButtonInfo.disabled    = (self.selectedFieldIndex == nil)
-        self.terminateTenancyButtonInfo.disabled = true
-    elseif state == InGameMenuCombined.CATEGORIES.RENTED_FIELDS then
-        -- "Terminate Tenancy" is available when the player has rented out a
-        -- field AND a row is selected in the (future) Rented Out tab.
-        -- For now we piggyback on the same tab; see note in onTerminateTenancy.
-        self.rentFieldButtonInfo.disabled    = true
-        self.terminateTenancyButtonInfo.disabled = (self.selectedRentedOutFieldIndex == nil)
-    else
-        self.rentFieldButtonInfo.disabled    = true
-        self.terminateTenancyButtonInfo.disabled = true
-    end
-
-    self:setMenuButtonInfoDirty()
 end
 
 -- ---------------------------------------------------------------------------

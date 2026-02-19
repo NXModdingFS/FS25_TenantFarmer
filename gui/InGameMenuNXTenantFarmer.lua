@@ -68,7 +68,7 @@ function InGameMenuCombined.new(i18n, messageCenter)
         self.backButtonInfo,
         self.refreshButtonInfo,
         self.leaseButtonInfo,
-        self.terminateLeaseButtonInfo
+        self.terminateLeaseButtonInfo,
     })
 
     if InGameMenuCombined.debug then
@@ -200,18 +200,49 @@ function InGameMenuCombined:updateSubCategoryPages(state)
     self.subCategoryTabs[state]:setSelected(true)
     self.subCategoryPaging.state = state
     
-    -- Enable/disable buttons based on current page
-    if state == self.CATEGORIES.LEASE_MANAGER then
-        self.leaseButtonInfo.disabled = false
-        self.terminateLeaseButtonInfo.disabled = true
+    -- Rebuild the visible button set for each page.
+    -- self.rentFieldButtonInfo and self.terminateTenancyButtonInfo are injected
+    -- by RentManager.lua's wrapper of InGameMenuCombined.new().
+    if state == self.CATEGORIES.FIELD_OVERVIEW then
+        -- Owned Fields: Back + Refresh + Rent Field
+        if self.rentFieldButtonInfo then
+            self.rentFieldButtonInfo.disabled = (self.selectedFieldIndex == nil)
+        end
+        self:setMenuButtonInfo({
+            self.backButtonInfo,
+            self.refreshButtonInfo,
+            self.rentFieldButtonInfo,  -- nil entries are ignored by the engine
+        })
+
     elseif state == self.CATEGORIES.RENTED_FIELDS then
-        self.leaseButtonInfo.disabled = true
-        -- Terminate button enabled only if a field is selected
+        -- Leased / Rented-out Fields: Back + Refresh + Terminate Lease + Terminate Tenancy
         self.terminateLeaseButtonInfo.disabled = (self.selectedRentedFieldIndex == nil)
+        if self.terminateTenancyButtonInfo then
+            self.terminateTenancyButtonInfo.disabled = (self.selectedRentedOutFieldIndex == nil)
+        end
+        self:setMenuButtonInfo({
+            self.backButtonInfo,
+            self.refreshButtonInfo,
+            self.terminateLeaseButtonInfo,
+            self.terminateTenancyButtonInfo,
+        })
+
+    elseif state == self.CATEGORIES.LEASE_MANAGER then
+        -- Lease Manager: Back + Refresh + Lease Field
+        self.leaseButtonInfo.disabled = false
+        self:setMenuButtonInfo({
+            self.backButtonInfo,
+            self.refreshButtonInfo,
+            self.leaseButtonInfo,
+        })
+
     else
-        self.leaseButtonInfo.disabled = true
-        self.terminateLeaseButtonInfo.disabled = true
+        self:setMenuButtonInfo({
+            self.backButtonInfo,
+            self.refreshButtonInfo,
+        })
     end
+
     self:setMenuButtonInfoDirty()
     
     -- Reload appropriate table / footer
