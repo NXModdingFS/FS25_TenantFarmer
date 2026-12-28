@@ -2,7 +2,9 @@
 
 Real agricultural tenancies for **Farming Simulator 25**. Let your land to NPC farmers who actually farm it, or rent land from NPC landlords, under rules modelled on real UK and US farm tenancies.
 
-> **Status:** v0.1.0.0. Every system has been tested in a headless simulation of the game, and the core features have been seen working in-game. Some parts are still being tuned in-game; see [Testing status](#testing-status).
+> **Status: public beta (v0.1.0.0).** Every system has been tested in a headless simulation of the game, and the core features have been seen working in-game. Some parts are still being tuned. **Please back up your savegame** and [send feedback](#beta-feedback).
+>
+> **[Download the latest release](https://github.com/NXModdingFS/FS25_TenantFarmer/releases)**
 
 ---
 
@@ -17,6 +19,7 @@ Real agricultural tenancies for **Farming Simulator 25**. Let your land to NPC f
 - [Compatibility](#compatibility)
 - [Installation](#installation)
 - [Testing status](#testing-status)
+- [Beta feedback](#beta-feedback)
 - [For modders: how it works](#for-modders-how-it-works)
 - [Credits](#credits)
 
@@ -183,7 +186,7 @@ In multiplayer the "Tenant Farmers" crew farm is visible in the farm list. Leave
 
 ## Installation
 
-Copy `FS25_NXTenantFarmer.zip` into your mods folder (`Documents/My Games/FarmingSimulator2025/mods`, or your mod collection folder) and enable it in the savegame's mod list.
+Download `FS25_NXTenantFarmer.zip` from [Releases](https://github.com/NXModdingFS/FS25_TenantFarmer/releases). Copy it, without unzipping, into your mods folder (`Documents/My Games/FarmingSimulator2025/mods`, or your mod collection folder) and enable it in the savegame's mod list.
 
 To build the zip from this repo, zip the **contents** of the repository root, with `modDesc.xml` at the top level of the zip. Leave out `README.md` and `.git`.
 
@@ -204,6 +207,28 @@ Useful log lines (search `log.txt` for `[TenantFarmer]`):
 - `tenant crews idle | field X: …` explains why each let field has no crew right now.
 - `tenant crew field X: no job possible (…) [Harvest:n/a Sow:gen-nil …]` shows what the game said for each contract type.
 - `tenant crew on field X finished (reason, N% done)` / `helper stopped: <AI message>`
+
+---
+
+## Beta feedback
+
+Please open an [issue](https://github.com/NXModdingFS/FS25_TenantFarmer/issues) with:
+1. **What happened, and what you expected.**
+2. **Your `log.txt`** (from `Documents/My Games/FarmingSimulator2025/`), or at least every line containing `[TenantFarmer]`.
+3. **Single-player or multiplayer**, and your other mods if you think they're involved.
+
+The most useful feedback right now:
+- **Crews:** do tenant crews turn up on let land and work the whole field?
+- **Economics:** do rents, tender offers, crop shares and deposits feel realistic on your map?
+- **Tenants:** do arrears, notices and rent reviews happen too often or too rarely?
+- **Menus:** anything overlapping, cut off or unclear.
+- **Multiplayer:** any desync, or clients seeing different tenancies.
+
+### Known issues
+- English only.
+- Multiplayer has only been tested in simulation, not on a dedicated server.
+- Tenant crews are still being tuned. Some jobs may stop early; the log explains why.
+- Some menu text may be cut off at certain resolutions.
 
 ---
 

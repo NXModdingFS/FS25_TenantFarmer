@@ -4,11 +4,13 @@
   <version>0.1.0.0</version>
 
   <title>
-    <en>NX Tenant Farmer</en>
+    <en>NX Tenant Farmer (BETA)</en>
   </title>
 
   <description>
     <en><![CDATA[
+BETA: please back up your savegame. Report problems with your log.txt at github.com/NXModdingFS/FS25_TenantFarmer/issues
+
 Real agricultural tenancies for Farming Simulator 25.
 
 LET YOUR LAND
