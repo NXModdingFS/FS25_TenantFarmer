@@ -1,126 +1,132 @@
-NXTenantFarmer = {}
-NXTenantFarmer.name = g_currentModName or "NXTenantFarmer"
-NXTenantFarmer.dir = g_currentModDirectory
-NXTenantFarmer.modName = g_currentModName
-NXTenantFarmer.debug = true
+-- ============================================================================
+-- NX Tenant Farmer - bootstrap
+-- ============================================================================
 
--- Load all required scripts in correct order
+NXTenantFarmer = {}
+NXTenantFarmer.dir     = g_currentModDirectory
+NXTenantFarmer.modName = g_currentModName
+NXTenantFarmer.guiReady = false
+
+source(NXTenantFarmer.dir .. "core/TenancyConfig.lua")
+source(NXTenantFarmer.dir .. "core/TenancyUtil.lua")
+source(NXTenantFarmer.dir .. "core/TenancyData.lua")
 source(NXTenantFarmer.dir .. "core/MoneyTypeExtension.lua")
 source(NXTenantFarmer.dir .. "core/FinanceStatsExtension.lua")
-source(NXTenantFarmer.dir .. "core/FieldLeaseAgreement.lua")
-source(NXTenantFarmer.dir .. "scripts/LeaseManager.lua")
-source(NXTenantFarmer.dir .. "core/FieldInfoExtension.lua")
+source(NXTenantFarmer.dir .. "scripts/TenancyManager.lua")
+source(NXTenantFarmer.dir .. "scripts/TenancyContracts.lua")
+source(NXTenantFarmer.dir .. "scripts/TenancyEvents.lua")
+source(NXTenantFarmer.dir .. "core/TenancyHooks.lua")
+source(NXTenantFarmer.dir .. "scripts/TenancyCrews.lua")
 source(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.lua")
--- RentManager loads AFTER the GUI lua so InGameMenuCombined is defined,
--- allowing it to wrap InGameMenuCombined.new and extend the button list.
--- g_rentManager is created at the bottom of RentManager.lua, so it exists
--- before loadMap() is called.
-source(NXTenantFarmer.dir .. "scripts/RentManager.lua")
-source(NXTenantFarmer.dir .. "scripts/FieldManager.lua")
-source(NXTenantFarmer.dir .. "scripts/TenantManager.lua")
 
+NXTenantFarmer.SAVE_FILE = "nxTenantFarmer.xml"
+
+-- One manager per savegame session (created lazily so whichever of
+-- loadMap / loadItemsFinished runs first gets it)
+function NXTenantFarmer.ensureManager()
+    if g_nxTenancy == nil and g_currentMission ~= nil then
+        g_nxTenancy = NXTenancyManager.new()
+    end
+    return g_nxTenancy
+end
 
 function NXTenantFarmer:loadMap()
-    if self.debug then
-        print("=== NXTenantFarmer Loading ===")
+    NXTenancyUtil.resetCaches()
+    NXTenantFarmer.ensureManager()
+    NXTenantFarmer.setupGui()
+    NXTenancyManager.installRewardHooks()
+    NXTenancyCrews.reset()
+end
+
+function NXTenantFarmer:deleteMap()
+    if g_nxTenancy ~= nil then
+        g_nxTenancy:delete()
+        g_nxTenancy = nil
     end
+    NXTenancyCrews.reset()
+    NXTenancyUtil.resetCaches()
+end
 
-    -- Use the global manager instances (created when their .lua files loaded)
-    self.leaseManager = g_leaseManager
-    self.rentManager  = g_rentManager
+function NXTenantFarmer:update(dt)
+    if g_nxTenancy ~= nil then
+        g_nxTenancy:update(dt)
+        NXTenancyCrews.update(dt)
+    end
+end
 
-    -- Initialize TenantManager
-    self.tenantManager = TenantManager:new()
-
-    -- Load GUI profiles
+-- ---------------------------------------------------------------------------
+-- GUI: one menu page, added to the in-game menu once per game launch
+-- ---------------------------------------------------------------------------
+function NXTenantFarmer.setupGui()
+    if NXTenantFarmer.guiReady then
+        if NXTenantFarmer.frame ~= nil and g_nxTenancy ~= nil then
+            NXTenantFarmer.frame:bindManager(g_nxTenancy)
+        end
+        return
+    end
     g_gui:loadProfiles(NXTenantFarmer.dir .. "gui/guiProfiles_NXTenantFarmer.xml")
-
-    -- Load main menu screen
-    local guiTenantFarmer = InGameMenuCombined.new(g_i18n, g_messageCenter)
-    g_gui:loadGui(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.xml", "ingameMenuNXTenantFarmer", guiTenantFarmer, true)
-    
-    self.fixInGameMenu(guiTenantFarmer, "ingameMenuNXTenantFarmer", {0,0,1024,1024}, 9, self:makeIsMenuEnabledPredicate())
-
-    guiTenantFarmer:initialize()
-    
-    if self.debug then
-        print("=== NXTenantFarmer Loaded Successfully ===")
-        print(string.format("  LeaseManager (global): %s", g_leaseManager and "✅" or "❌"))
-        print(string.format("  RentManager  (global): %s", g_rentManager  and "✅" or "❌"))
-        print(string.format("  TenantManager: %s", self.tenantManager and "✅" or "❌"))
-        print(string.format("  Custom MoneyType: %s", MoneyType.FIELD_LEASE and "✅" or "❌"))
-        print(string.format("  Active leases:     %d", g_leaseManager and g_leaseManager:getActiveLeaseCount() or 0))
-        print(string.format("  Active rent-outs:  %d", g_rentManager  and g_rentManager:getActiveRentCount()  or 0))
-    end
+    local frame = InGameMenuNXTenancy.new(g_i18n, g_messageCenter)
+    g_gui:loadGui(NXTenantFarmer.dir .. "gui/InGameMenuNXTenantFarmer.xml", "ingameMenuNXTenantFarmer", frame, true)
+    NXTenantFarmer.addInGameMenuPage(frame, "ingameMenuNXTenantFarmer", { 0, 0, 1024, 1024 }, 9)
+    frame:initialize()
+    NXTenantFarmer.frame = frame
+    NXTenantFarmer.guiReady = true
 end
 
-function NXTenantFarmer:makeIsMenuEnabledPredicate()
-    return function () return true end
-end
-
-function NXTenantFarmer.fixInGameMenu(frame, pageName, uvs, position, predicateFunc)
+function NXTenantFarmer.addInGameMenuPage(frame, pageName, uvs, position)
     local inGameMenu = g_gui.screenControllers[InGameMenu]
-    local pagePosition = position
-
-    if NXTenantFarmer.debug then
-        print("--- NXTenantFarmer.fixInGameMenu at position: " .. tostring(position))
-    end
-
-    -- Remove to avoid warnings
-    for k, v in pairs({pageName}) do
-        inGameMenu.controlIDs[v] = nil
-    end
-
+    inGameMenu.controlIDs[pageName] = nil
     inGameMenu[pageName] = frame
-    inGameMenu.pagingElement:addElement(inGameMenu[pageName])
+    inGameMenu.pagingElement:addElement(frame)
     inGameMenu:exposeControlsAsFields(pageName)
 
-    -- Reorder elements
-    for i = 1, #inGameMenu.pagingElement.elements do
-        local child = inGameMenu.pagingElement.elements[i]
-        if child == inGameMenu[pageName] then
-            table.remove(inGameMenu.pagingElement.elements, i)
-            table.insert(inGameMenu.pagingElement.elements, pagePosition, child)
-            break
+    local function moveTo(list, matches)
+        for i = 1, #list do
+            if matches(list[i]) then
+                local item = table.remove(list, i)
+                table.insert(list, math.min(position, #list + 1), item)
+                return
+            end
         end
     end
-
-    -- Reorder pages
-    for i = 1, #inGameMenu.pagingElement.pages do
-        local child = inGameMenu.pagingElement.pages[i]
-        if child.element == inGameMenu[pageName] then
-            table.remove(inGameMenu.pagingElement.pages, i)
-            table.insert(inGameMenu.pagingElement.pages, pagePosition, child)
-            break
-        end
-    end
-
+    moveTo(inGameMenu.pagingElement.elements, function(e) return e == frame end)
+    moveTo(inGameMenu.pagingElement.pages, function(p) return p.element == frame end)
     inGameMenu.pagingElement:updateAbsolutePosition()
     inGameMenu.pagingElement:updatePageMapping()
-    
-    inGameMenu:registerPage(inGameMenu[pageName], position, predicateFunc)
-    local iconFileName = Utils.getFilename('images/menuIcon.dds', NXTenantFarmer.dir)
-    inGameMenu:addPageTab(inGameMenu[pageName], iconFileName, GuiUtils.getUVs(uvs))
 
-    -- Reorder page frames
-    for i = 1, #inGameMenu.pageFrames do
-        local child = inGameMenu.pageFrames[i]
-        if child == inGameMenu[pageName] then
-            table.remove(inGameMenu.pageFrames, i)
-            table.insert(inGameMenu.pageFrames, pagePosition, child)
-            break
-        end
-    end
-
+    inGameMenu:registerPage(frame, position, function() return true end)
+    inGameMenu:addPageTab(frame, Utils.getFilename("images/menuIcon.dds", NXTenantFarmer.dir), GuiUtils.getUVs(uvs))
+    moveTo(inGameMenu.pageFrames, function(f) return f == frame end)
     inGameMenu:rebuildTabList()
 end
 
--- NOTE: Save/load is handled directly by LeaseManager and RentManager.
--- Both hook into FSCareerMissionInfo.saveToXMLFile and Mission00.loadItemsFinished.
+-- ---------------------------------------------------------------------------
+-- Savegame (server only; clients receive the state over the network)
+-- ---------------------------------------------------------------------------
+local function savePath()
+    local mi = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    if mi == nil or mi.savegameDirectory == nil then return nil end
+    return mi.savegameDirectory .. "/" .. NXTenantFarmer.SAVE_FILE
+end
+
+FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
+    if g_nxTenancy == nil or not g_nxTenancy.isServer then return end
+    local path = savePath()
+    if path ~= nil then
+        local ok, err = pcall(g_nxTenancy.saveToXMLFile, g_nxTenancy, path)
+        if not ok then NXTenancyUtil.log("save failed: %s", tostring(err)) end
+    end
+end)
+
+Mission00.loadItemsFinished = Utils.appendedFunction(Mission00.loadItemsFinished, function()
+    local m = NXTenantFarmer.ensureManager()
+    if m == nil or not m.isServer then return end
+    local path = savePath()
+    if path ~= nil then
+        local ok, err = pcall(m.loadFromXMLFile, m, path)
+        if not ok then NXTenancyUtil.log("load failed: %s", tostring(err)) end
+    end
+    m:markDirty()
+end)
 
 addModEventListener(NXTenantFarmer)
-
-if NXTenantFarmer.debug then
-    print("--- NXTenantFarmer: System initialized, waiting for map load")
-    print("--- NXTenantFarmer: LeaseManager + RentManager integrated")
-end

@@ -1,964 +1,884 @@
-InGameMenuCombined = {}
-InGameMenuCombined._mt = Class(InGameMenuCombined, TabbedMenuFrameElement)
-InGameMenuCombined.debug = true
+-- ============================================================================
+-- InGameMenuNXTenantFarmer.lua
+-- The "Tenant Farmer" page of the in-game menu.
+--   1 My Land      land you own: in hand, advertised or let
+--   2 Tenders      NPC applicants for land you advertised
+--   3 Tenancies    land you rent from NPCs / land you let to NPCs
+--   4 Land to Let  the NPC letting market
+--   5 Settings
+-- All decisions go through g_nxTenancy:requestAction (server-validated).
+-- ============================================================================
 
--- Categories for the three pages
-InGameMenuCombined.CATEGORIES = {
-    FIELD_OVERVIEW  = 1,
-    RENTED_FIELDS   = 2,
-    LEASE_MANAGER   = 3
-}
+InGameMenuNXTenancy = {}
+InGameMenuNXTenancy._mt = Class(InGameMenuNXTenancy, TabbedMenuFrameElement)
 
-InGameMenuCombined.CATEGORY_TEXTS = {
-    "ui_tab_fields",
-    "ui_tab_rented_fields",
-    "ui_tab_lease_manager"
-}
+local C = NXTenancyConfig
+local U = NXTenancyUtil
+local D = NXTenancyData
+local M = NXTenancyManager
 
-InGameMenuCombined.NUM_CATEGORIES = #InGameMenuCombined.CATEGORY_TEXTS
+InGameMenuNXTenancy.PAGE_MY_LAND   = 1
+InGameMenuNXTenancy.PAGE_TENDERS   = 2
+InGameMenuNXTenancy.PAGE_TENANCIES = 3
+InGameMenuNXTenancy.PAGE_MARKET    = 4
+InGameMenuNXTenancy.PAGE_SETTINGS  = 5
+InGameMenuNXTenancy.NUM_PAGES      = 5
 
-function InGameMenuCombined.new(i18n, messageCenter)
-    local self = InGameMenuCombined:superClass().new(nil, InGameMenuCombined._mt)
+InGameMenuNXTenancy.REFRESH_MS = 5000
 
-    self.name = "InGameMenuCombined"
-    self.i18n = i18n
+local P = InGameMenuNXTenancy
+
+function InGameMenuNXTenancy.new(i18n, messageCenter)
+    local self = InGameMenuNXTenancy:superClass().new(nil, InGameMenuNXTenancy._mt)
+    self.name          = "InGameMenuNXTenancy"
+    self.i18n          = i18n
     self.messageCenter = messageCenter
-    
-    -- Create FieldManager instance to handle all data logic
-    self.fieldManager = FieldManager:new()
-    
-    self.lastUpdateTime = 0
-    self.autoRefreshInterval = 5000
-    
-    -- Page management
-    self.subCategoryPages = {}
-    self.subCategoryTabs  = {}
 
-    self.backButtonInfo = {
-        inputAction = InputAction.MENU_BACK
-    }
-    
-    self.refreshButtonInfo = {
-        text = string.upper(self.i18n:getText("ui_refresh")),
-        inputAction = InputAction.MENU_EXTRA_1,
-        callback = function()
-            self:updateContent()
-        end
-    }
-    
-    self.leaseButtonInfo = {
-        text = string.upper(self.i18n:getText("ui_lease_field")),
-        inputAction = InputAction.MENU_ACCEPT,
-        disabled = true,  -- Initially disabled, enabled only on Lease Manager page
-        callback = function()
-            self:onLeaseFieldClicked()
-        end
-    }
-    
-    self.terminateLeaseButtonInfo = {
-        text = string.upper(g_i18n:getText("ui_terminate_lease") or "TERMINATE LEASE"),
-        inputAction = InputAction.MENU_ACTIVATE,
-        disabled = true,  -- Initially disabled, enabled only on Tenant Manager page with selection
-        callback = function()
-            self:onTerminateLeaseClicked()
-        end
-    }
+    self.pages  = {}
+    self.tabs   = {}
+    self.rows   = { myLand = {}, tenders = {}, rentIn = {}, letOut = {}, market = {} }
+    self.sel    = {}
+    self.sort   = { myLand = { col = "number", asc = true }, market = { col = "number", asc = true } }
+    self.tenancyFocus = "in"
+    self.refreshTimer = 0
+    self.needsRefresh = true
+    self.currentPage  = P.PAGE_MY_LAND
 
-    self:setMenuButtonInfo({
-        self.backButtonInfo,
-        self.refreshButtonInfo,
-        self.leaseButtonInfo,
-        self.terminateLeaseButtonInfo,
-    })
-
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined initialized")
+    local function btn(textKey, action, cb)
+        return { text = U.text(textKey), inputAction = action, callback = cb }
     end
+    self.btnBack     = { inputAction = InputAction.MENU_BACK }
+    self.btnRefresh  = btn("nxt_btn_refresh", InputAction.MENU_EXTRA_1, function() self:refresh() end)
+    self.btnAdvert   = btn("nxt_btn_advertise", InputAction.MENU_ACCEPT, function() self:onAdvertClicked() end)
+    self.btnLandInfo = btn("nxt_btn_details", InputAction.MENU_ACTIVATE, function() self:onMyLandDetails() end)
+    self.btnAccept   = btn("nxt_btn_accept_offer", InputAction.MENU_ACCEPT, function() self:onAcceptOffer() end)
+    self.btnReject   = btn("nxt_btn_reject_offer", InputAction.MENU_ACTIVATE, function() self:onRejectOffer() end)
+    self.btnOfferInfo = btn("nxt_btn_details", InputAction.MENU_EXTRA_2, function() self:onOfferDetails() end)
+    self.btnTenInfo  = btn("nxt_btn_details", InputAction.MENU_ACCEPT, function() self:onTenancyDetails() end)
+    self.btnNotice   = btn("nxt_btn_notice", InputAction.MENU_ACTIVATE, function() self:onServeNotice() end)
+    self.btnSurrender = btn("nxt_btn_surrender", InputAction.MENU_EXTRA_2, function() self:onSurrender() end)
+    self.btnTake     = btn("nxt_btn_take", InputAction.MENU_ACCEPT, function() self:onTakeListing() end)
+    self.btnMarketInfo = btn("nxt_btn_details", InputAction.MENU_ACTIVATE, function() self:onListingDetails() end)
 
+    self:setMenuButtonInfo({ self.btnBack, self.btnRefresh })
     return self
 end
 
-function InGameMenuCombined:delete()
-    InGameMenuCombined:superClass().delete(self)
-end
-
-function InGameMenuCombined:copyAttributes(src)
-    InGameMenuCombined:superClass().copyAttributes(self, src)
+function InGameMenuNXTenancy:copyAttributes(src)
+    InGameMenuNXTenancy:superClass().copyAttributes(self, src)
     self.i18n = src.i18n
 end
 
-function InGameMenuCombined:onGuiSetupFinished()
-    InGameMenuCombined:superClass().onGuiSetupFinished(self)
-    
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined:onGuiSetupFinished")
-        print("--- fieldTable exists:",       self.fieldTable ~= nil)
-        print("--- rentedFieldsTable exists:", self.rentedFieldsTable ~= nil)
-        print("--- leaseFieldsTable exists:",  self.leaseFieldsTable ~= nil)
-        print("--- rentedOutFieldsTable exists:", self.rentedOutFieldsTable ~= nil)
-    end
-    
-    if self.fieldTable then
-        self.fieldTable:setDataSource(self)
-        self.fieldTable:setDelegate(self)
-    else
-        print("ERROR: fieldTable not found!")
-    end
-    
-    if self.rentedFieldsTable then
-        self.rentedFieldsTable:setDataSource(self)
-        self.rentedFieldsTable:setDelegate(self)
-    else
-        print("ERROR: rentedFieldsTable not found!")
-    end
-
-    if self.leaseFieldsTable then
-        self.leaseFieldsTable:setDataSource(self)
-        self.leaseFieldsTable:setDelegate(self)
-    else
-        print("ERROR: leaseFieldsTable not found!")
-    end
-
-    if self.rentedOutFieldsTable then
-        self.rentedOutFieldsTable:setDataSource(self)
-        self.rentedOutFieldsTable:setDelegate(self)
-    else
-        print("ERROR: rentedOutFieldsTable not found!")
+function InGameMenuNXTenancy:onGuiSetupFinished()
+    InGameMenuNXTenancy:superClass().onGuiSetupFinished(self)
+    for _, list in ipairs({ self.myLandTable, self.tenderTable, self.rentInTable, self.letOutTable, self.marketTable }) do
+        if list ~= nil then
+            list:setDataSource(self)
+            list:setDelegate(self)
+        end
     end
 end
 
-function InGameMenuCombined:initialize()
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined:initialize")
-    end
-    
-    -- Setup tab navigation
-    self.subCategoryTabs[self.CATEGORIES.FIELD_OVERVIEW]  = self.fieldOverviewTab
-    self.subCategoryTabs[self.CATEGORIES.RENTED_FIELDS]   = self.rentedFieldsTab
-    self.subCategoryTabs[self.CATEGORIES.LEASE_MANAGER]   = self.leaseManagerTab
+function InGameMenuNXTenancy:initialize()
+    self.tabs  = { self.tabMyLand, self.tabTenders, self.tabTenancies, self.tabMarket, self.tabSettings }
+    self.pages = { self.pageMyLand, self.pageTenders, self.pageTenancies, self.pageMarket, self.pageSettings }
 
-    self.subCategoryPages[self.CATEGORIES.FIELD_OVERVIEW] = self.fieldOverviewPage
-    self.subCategoryPages[self.CATEGORIES.RENTED_FIELDS]  = self.rentedFieldsPage
-    self.subCategoryPages[self.CATEGORIES.LEASE_MANAGER]  = self.leaseManagerPage
-
-    for key = 1, InGameMenuCombined.NUM_CATEGORIES do
+    for key = 1, P.NUM_PAGES do
         self.subCategoryPaging:addText(tostring(key))
-
-        self.subCategoryTabs[key]:getDescendantByName("background"):setSize(
-            self.subCategoryTabs[key].size[1], 
-            self.subCategoryTabs[key].size[2]
-        )
-        
-        self.subCategoryTabs[key].onClickCallback = function ()
-            self:updateSubCategoryPages(key)
-        end
+        local tab = self.tabs[key]
+        local bg = tab:getDescendantByName("background")
+        if bg ~= nil then bg:setSize(tab.size[1], tab.size[2]) end
+        tab.onClickCallback = function() self:updateSubCategoryPages(key) end
     end
-    
     self.subCategoryPaging:setSize(self.subCategoryBox.maxFlowSize + 140 * g_pixelSizeScaledX)
-end
 
-function InGameMenuCombined:onFrameOpen()
-    InGameMenuCombined:superClass().onFrameOpen(self)
-    
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined:onFrameOpen")
-    end
-    
-    self.lastUpdateTime = 0
-    self:updateContent()
-    self:updateBalance()
-    
-    -- Start on Field Overview page
-    self:updateSubCategoryPages(self.CATEGORIES.FIELD_OVERVIEW)
-    FocusManager:setFocus(self.subCategoryPages[self.CATEGORIES.FIELD_OVERVIEW]:getDescendantByName("layout"))
-end
-
-function InGameMenuCombined:onFrameClose()
-    InGameMenuCombined:superClass().onFrameClose(self)
-    -- FieldManager handles data cleanup
-end
-
-function InGameMenuCombined:update(dt)
-    InGameMenuCombined:superClass().update(self, dt)
-    
-    self.lastUpdateTime = self.lastUpdateTime + dt
-    
-    if self.lastUpdateTime >= self.autoRefreshInterval then
-        self.lastUpdateTime = 0
-        self:updateContent()
-        self:updateBalance()
+    if g_nxTenancy ~= nil then
+        self:bindManager(g_nxTenancy)
     end
 end
 
-function InGameMenuCombined:updateSubCategoryPages(state)
-    for i, _ in ipairs(self.subCategoryPages) do
-        self.subCategoryPages[i]:setVisible(false)
-        self.subCategoryTabs[i]:setSelected(false)
+-- called for every new savegame session
+function InGameMenuNXTenancy:bindManager(manager)
+    if self.boundManager == manager then return end
+    self.boundManager = manager
+    manager:addChangeListener(function() self.needsRefresh = true end)
+end
+
+function InGameMenuNXTenancy:onFrameOpen()
+    InGameMenuNXTenancy:superClass().onFrameOpen(self)
+    if g_nxTenancy ~= nil then self:bindManager(g_nxTenancy) end
+    self:refresh()
+    self:updateSubCategoryPages(self.currentPage or P.PAGE_MY_LAND)
+    local layout = self.pages[self.currentPage]:getDescendantByName("layout")
+    if layout ~= nil then FocusManager:setFocus(layout) end
+end
+
+function InGameMenuNXTenancy:update(dt)
+    InGameMenuNXTenancy:superClass().update(self, dt)
+    self.refreshTimer = self.refreshTimer + dt
+    if self.needsRefresh or self.refreshTimer >= P.REFRESH_MS then
+        self:refresh()
     end
-    
-    self.subCategoryPages[state]:setVisible(true)
-    self.subCategoryTabs[state]:setSelected(true)
+end
+
+-- ============================================================================
+-- Page switching and buttons
+-- ============================================================================
+function InGameMenuNXTenancy:updateSubCategoryPages(state)
+    for i = 1, P.NUM_PAGES do
+        self.pages[i]:setVisible(i == state)
+        self.tabs[i]:setSelected(i == state)
+    end
     self.subCategoryPaging.state = state
-    
-    -- Rebuild the visible button set for each page.
-    -- self.rentFieldButtonInfo and self.terminateTenancyButtonInfo are injected
-    -- by RentManager.lua's wrapper of InGameMenuCombined.new().
-    if state == self.CATEGORIES.FIELD_OVERVIEW then
-        -- Owned Fields: Back + Refresh + Rent Field
-        if self.rentFieldButtonInfo then
-            self.rentFieldButtonInfo.disabled = (self.selectedFieldIndex == nil)
-        end
-        self:setMenuButtonInfo({
-            self.backButtonInfo,
-            self.refreshButtonInfo,
-            self.rentFieldButtonInfo,  -- nil entries are ignored by the engine
-        })
+    self.currentPage = state
+    self:updateButtons()
+    if state == P.PAGE_SETTINGS then
+        self:updateSettingsContent()
+    end
+end
 
-    elseif state == self.CATEGORIES.RENTED_FIELDS then
-        -- Leased / Rented-out Fields: Back + Refresh + Terminate Lease + Terminate Tenancy
-        self.terminateLeaseButtonInfo.disabled = (self.selectedRentedFieldIndex == nil)
-        if self.terminateTenancyButtonInfo then
-            self.terminateTenancyButtonInfo.disabled = (self.selectedRentedOutFieldIndex == nil)
-        end
-        self:setMenuButtonInfo({
-            self.backButtonInfo,
-            self.refreshButtonInfo,
-            self.terminateLeaseButtonInfo,
-            self.terminateTenancyButtonInfo,
-        })
+function InGameMenuNXTenancy:updateButtons()
+    local page = self.currentPage
+    local list = { self.btnBack, self.btnRefresh }
 
-    elseif state == self.CATEGORIES.LEASE_MANAGER then
-        -- Lease Manager: Back + Refresh + Lease Field
-        self.leaseButtonInfo.disabled = false
-        self:setMenuButtonInfo({
-            self.backButtonInfo,
-            self.refreshButtonInfo,
-            self.leaseButtonInfo,
-        })
-
-    else
-        self:setMenuButtonInfo({
-            self.backButtonInfo,
-            self.refreshButtonInfo,
-        })
+    if page == P.PAGE_MY_LAND then
+        local row = self:selectedRow("myLand")
+        self.btnAdvert.disabled = row == nil or row.agreement ~= nil
+        self.btnAdvert.text = U.text((row ~= nil and row.advert ~= nil) and "nxt_btn_withdraw" or "nxt_btn_advertise")
+        self.btnLandInfo.disabled = row == nil
+        list[#list + 1] = self.btnAdvert
+        list[#list + 1] = self.btnLandInfo
+    elseif page == P.PAGE_TENDERS then
+        local row = self:selectedRow("tenders")
+        self.btnAccept.disabled = row == nil
+        self.btnReject.disabled = row == nil
+        self.btnOfferInfo.disabled = row == nil
+        list[#list + 1] = self.btnAccept
+        list[#list + 1] = self.btnReject
+        list[#list + 1] = self.btnOfferInfo
+    elseif page == P.PAGE_TENANCIES then
+        local row = self:selectedTenancy()
+        self.btnTenInfo.disabled = row == nil
+        self.btnNotice.disabled = row == nil or row.agreement.noticeEndMonth >= 0
+        self.btnSurrender.disabled = row == nil
+        list[#list + 1] = self.btnTenInfo
+        list[#list + 1] = self.btnNotice
+        list[#list + 1] = self.btnSurrender
+    elseif page == P.PAGE_MARKET then
+        local row = self:selectedRow("market")
+        self.btnTake.disabled = row == nil
+        self.btnMarketInfo.disabled = row == nil
+        list[#list + 1] = self.btnTake
+        list[#list + 1] = self.btnMarketInfo
+    elseif page == P.PAGE_SETTINGS then
+        list = { self.btnBack }
     end
 
+    self:setMenuButtonInfo(list)
     self:setMenuButtonInfoDirty()
-    
-    -- Reload appropriate table / footer
-    if state == self.CATEGORIES.FIELD_OVERVIEW then
-        if self.fieldTable then self.fieldTable:reloadData() end
-        self:updateFieldFooter()
-    elseif state == self.CATEGORIES.RENTED_FIELDS then
-        if self.rentedFieldsTable then self.rentedFieldsTable:reloadData() end
-        if self.rentedOutFieldsTable then self.rentedOutFieldsTable:reloadData() end
-        self:updateTenantFooter()
-    elseif state == self.CATEGORIES.LEASE_MANAGER then
-        if self.leaseFieldsTable then self.leaseFieldsTable:reloadData() end
-        self:updateLeaseFooter()
+end
+
+function InGameMenuNXTenancy:updateBalance()
+    if self.currentBalanceText ~= nil and g_currentMission ~= nil then
+        self.currentBalanceText:setText(U.money(g_currentMission:getMoney(U.playerFarmId())))
     end
 end
 
-function InGameMenuCombined:updateContent()
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined:updateContent")
-    end
-    
-    -- Use FieldManager to fetch data
-    self:updateFieldData()
-    self:updateRentedFieldsData()
-    self:updateLeaseFieldData()
-    
-    if self.fieldTable       then self.fieldTable:reloadData()       end
-    if self.rentedFieldsTable then self.rentedFieldsTable:reloadData() end
-    if self.leaseFieldsTable  then self.leaseFieldsTable:reloadData()  end
-    if self.rentedOutFieldsTable then self.rentedOutFieldsTable:reloadData() end
-    
-    self:updateBalance()
+-- ============================================================================
+-- Data
+-- ============================================================================
+local function cropInfo(farmland)
+    local ft, growth = U.sampleCrop(farmland)
+    return U.cropName(ft), U.growthStateText(ft, growth), U.cropIcon(ft)
 end
 
--- ========================================
--- DATA UPDATE FUNCTIONS (using FieldManager)
--- ========================================
-
-function InGameMenuCombined:updateFieldData()
-    self.fieldManager:fetchPlayerFields()
+local function farmlandNumber(farmland)
+    return tonumber(farmland ~= nil and farmland.name or "") or (farmland ~= nil and farmland.id or 0)
 end
 
-function InGameMenuCombined:updateRentedFieldsData()
-    self.fieldManager:fetchRentedFields()
-end
+function InGameMenuNXTenancy:refresh()
+    self.refreshTimer = 0
+    self.needsRefresh = false
+    local m = g_nxTenancy
+    local farmId = U.playerFarmId()
+    self.rows = { myLand = {}, tenders = {}, rentIn = {}, letOut = {}, market = {} }
 
-function InGameMenuCombined:updateLeaseFieldData()
-    self.fieldManager:fetchLeaseFields()
-end
-
--- ========================================
--- FOOTER UPDATE FUNCTIONS (using FieldManager)
--- ========================================
-
-function InGameMenuCombined:updateFieldFooter()
-    local stats = self.fieldManager:getFieldStatistics()
-    
-    if self.yourFieldsCount then
-        self.yourFieldsCount:setText(string.format("%d", stats.yourFields))
-    end
-    if self.yourTotalArea then
-        self.yourTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.yourArea), g_i18n:getAreaUnit()))
-    end
-
-    -- Rented-out stats in the footer
-    local rentedOutCount  = 0
-    local monthlyIncome   = 0
-    if g_rentManager then
-        for farmlandId, agreement in pairs(g_rentManager.fieldRentAgreements) do
-            if agreement.farmId == g_currentMission:getFarmId() then
-                rentedOutCount = rentedOutCount + 1
-                monthlyIncome  = monthlyIncome + agreement.price
-            end
-        end
-    end
-    if self.rentedOutCount then
-        self.rentedOutCount:setText(string.format("%d", rentedOutCount))
-    end
-    if self.totalRentalIncome then
-        self.totalRentalIncome:setText(g_i18n:formatMoney(monthlyIncome, 0, true, true) .. "/mo")
-    end
-end
-
-function InGameMenuCombined:updateLeaseFooter()
-    local stats = self.fieldManager:getLeaseStatistics()
-    
-    if self.leaseAvailableCount then
-        self.leaseAvailableCount:setText(string.format("%d", stats.availableCount))
-    end
-    if self.leaseAvailableArea then
-        self.leaseAvailableArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.availableArea), g_i18n:getAreaUnit()))
-    end
-    if self.leaseNpcCount then
-        self.leaseNpcCount:setText(string.format("%d", stats.npcCount))
-    end
-    if self.leaseNpcArea then
-        self.leaseNpcArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.npcArea), g_i18n:getAreaUnit()))
-    end
-end
-
-function InGameMenuCombined:updateTenantFooter()
-    -- Section 1: fields leased FROM NPCs (you are the tenant, you pay)
-    if NXTenantFarmer.tenantManager then
-        local tenantFields = self.fieldManager:getRentedFields()
-        local stats = NXTenantFarmer.tenantManager:getTenantStatistics(tenantFields)
-        
-        if self.tenantFieldsCount then
-            self.tenantFieldsCount:setText(string.format("%d", stats.totalFields))
-        end
-        if self.tenantTotalArea then
-            self.tenantTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(stats.totalArea), g_i18n:getAreaUnit()))
-        end
-        if self.tenantMonthlyRent then
-            self.tenantMonthlyRent:setText(g_i18n:formatMoney(stats.totalMonthlyRent, 0, true, true) .. "/mo")
-        end
-        if self.tenantTotalPaid then
-            self.tenantTotalPaid:setText(g_i18n:formatMoney(stats.totalPaid, 0, true, true))
-        end
-    end
-
-    -- Section 2: fields rented OUT to NPCs (NPC is the tenant, you receive income)
-    local rentedOutFields = {}
-    if g_rentManager then
-        local playerFarmId = g_currentMission:getFarmId()
-        for farmlandId, agreement in pairs(g_rentManager.fieldRentAgreements) do
-            if agreement.farmId == playerFarmId then
-                local farmland = g_farmlandManager:getFarmlandById(farmlandId)
-                if farmland then
-                    table.insert(rentedOutFields, { farmland = farmland, agreement = agreement })
+    if m ~= nil and farmId ~= nil and farmId ~= FarmManager.SPECTATOR_FARM_ID and g_farmlandManager ~= nil then
+        -- My Land: owned land plus land owned but let to an NPC
+        for _, farmland in pairs(g_farmlandManager.farmlands) do
+            if farmland.showOnFarmlandsScreen ~= false then
+                local a = m:getAgreementByFarmland(farmland.id)
+                local owner = U.getOwner(farmland.id)
+                local mine = (owner == farmId and (a == nil or a.direction ~= C.DIR_IN))
+                    or (a ~= nil and a.direction == C.DIR_OUT and a.landlordFarmId == farmId)
+                if mine then
+                    local row = { farmland = farmland, agreement = a, advert = m:getAdvert(farmland.id) }
+                    row.area = U.fieldAreaHa(farmland)
+                    row.crop, row.cropState, row.icon = cropInfo(farmland)
+                    row.marketRent = m:marketRent(farmland)
+                    table.insert(self.rows.myLand, row)
                 end
             end
         end
-    end
+        self:sortRows(self.rows.myLand, self.sort.myLand)
 
-    local roCount       = #rentedOutFields
-    local roArea        = 0
-    local roMonthly     = 0
-    local roTotalEarned = 0
-    for _, e in ipairs(rentedOutFields) do
-        roArea        = roArea + e.farmland.areaInHa
-        roMonthly     = roMonthly + e.agreement.price
-        -- Total earned = price * (duration + 1) same logic as TenantManager:getTotalPaid
-        roTotalEarned = roTotalEarned + e.agreement.price * (e.agreement.duration + 1)
-    end
-
-    if self.rentedOutCount then
-        self.rentedOutCount:setText(string.format("%d", roCount))
-    end
-    if self.rentedOutTotalArea then
-        self.rentedOutTotalArea:setText(string.format("%.2f %s", g_i18n:getArea(roArea), g_i18n:getAreaUnit()))
-    end
-    if self.totalRentalIncome then
-        self.totalRentalIncome:setText(g_i18n:formatMoney(roMonthly, 0, true, true) .. "/mo")
-    end
-    if self.totalRentalEarned then
-        self.totalRentalEarned:setText(g_i18n:formatMoney(roTotalEarned, 0, true, true))
-    end
-end
-
--- ========================================
--- LEASE FIELD BUTTON HANDLER
--- ========================================
-
-function InGameMenuCombined:onLeaseFieldClicked()
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined:onLeaseFieldClicked")
-    end
-    
-    -- Check if we're on the Lease Manager page
-    if self.subCategoryPaging.state ~= self.CATEGORIES.LEASE_MANAGER then
-        if InGameMenuCombined.debug then
-            print("--- Lease button clicked but not on Lease Manager page")
+        for _, o in ipairs(m:getOffersFor(farmId)) do
+            table.insert(self.rows.tenders, { offer = o, farmland = U.getFarmland(o.farmlandId) })
         end
-        return
-    end
-    
-    -- Get the selected field index
-    local index = self.selectedLeaseFieldIndex
-    if not index or index == 0 then
-        if InGameMenuCombined.debug then
-            print("--- No field selected for leasing")
-        end
-        InfoDialog.show(g_i18n:getText("ui_lease_no_selection"))
-        return
-    end
-    
-    -- Get the field data
-    local entry = self.fieldManager:getLeaseFields()[index]
-    if not entry or not entry.farmland or not entry.farmland.id then
-        if InGameMenuCombined.debug then
-            print("--- Invalid field entry for leasing")
-        end
-        return
-    end
-    
-    local farmlandId = entry.farmland.id
-    
-    -- Check if already leased
-    if NXTenantFarmer.leaseManager:isFarmlandLeased(farmlandId) then
-        InfoDialog.show(g_i18n:getText("ui_lease_already_leased"))
-        return
-    end
-    
-    -- Calculate lease price
-    local monthlyPrice = NXTenantFarmer.leaseManager:calculateLeasePrice(farmlandId)
-    
-    -- Get player's farm ID
-    local farmId = g_currentMission:getFarmId()
-    
-    -- Check if player has enough money for first month
-    local balance = g_currentMission:getMoney(farmId)
-    if balance < monthlyPrice then
-        InfoDialog.show(g_i18n:getText("ui_lease_insufficient_funds"))
-        return
-    end
-    
-    -- Show confirmation dialog
-    local text = string.format(
-        g_i18n:getText("ui_lease_confirm_text"),
-        entry.farmland.name or tostring(farmlandId),
-        g_i18n:formatMoney(monthlyPrice, 0, true, true)
-    )
-    local title = g_i18n:getText("ui_lease_confirm_title")
-    
-    YesNoDialog.show(
-        self.onYesNoLeaseFarmland,
-        self,
-        text,
-        title
-    )
-end
 
-function InGameMenuCombined:onYesNoLeaseFarmland(accepted)
-    if not accepted then
-        return
-    end
-    
-    local index = self.selectedLeaseFieldIndex
-    local entry = self.fieldManager:getLeaseFields()[index]
-    
-    if not entry or not entry.farmland or not entry.farmland.id then
-        return
-    end
-    
-    local farmlandId = entry.farmland.id
-    local farmId = g_currentMission:getFarmId()
-    local monthlyPrice = NXTenantFarmer.leaseManager:calculateLeasePrice(farmlandId)
-    
-    if InGameMenuCombined.debug then
-        print(string.format("--- Confirming lease for farmland %d at %s/mo", farmlandId, monthlyPrice))
-    end
-    
-    -- Create the lease
-    local success = NXTenantFarmer.leaseManager:createLease(farmlandId, farmId, monthlyPrice)
-    
-    if success then
-        -- ✅ FIX: Charge the first month immediately using the correct MoneyType
-        g_currentMission:addMoney(
-            -monthlyPrice,
-            farmId,
-            MoneyType.FIELD_LEASE,  -- ✅ FIXED: Was MoneyType.PURCHASE_FARMLAND
-            true,   -- showNotification
-            true    -- updateFinanceStats
-        )
-        
-        if InGameMenuCombined.debug then
-            print(string.format("✅ First month payment charged: %s using MoneyType.FIELD_LEASE", g_i18n:formatMoney(monthlyPrice, 0, true, true)))
+        for _, dir in ipairs({ C.DIR_IN, C.DIR_OUT }) do
+            local target = dir == C.DIR_IN and self.rows.rentIn or self.rows.letOut
+            for _, a in ipairs(m:getAgreementsFor(farmId, dir)) do
+                local farmland = U.getFarmland(a.farmlandId)
+                local row = { agreement = a, farmland = farmland, area = U.fieldAreaHa(farmland) }
+                row.crop, row.cropState, row.icon = cropInfo(farmland)
+                table.insert(target, row)
+            end
         end
-        
-        -- Show success message
-        local successText = string.format(
-            g_i18n:getText("ui_lease_success"),
-            entry.farmland.name or tostring(farmlandId),
-            g_i18n:formatMoney(monthlyPrice, 0, true, true)
-        )
-        InfoDialog.show(successText)
-        
-        -- Refresh the display
-        self:updateContent()
-        self:updateBalance()
-    else
-        InfoDialog.show(g_i18n:getText("ui_lease_failed"))
-    end
-end
 
--- ========================================
--- TERMINATE LEASE FUNCTIONS
--- ========================================
-
-function InGameMenuCombined:onTerminateLeaseClicked()
-    if InGameMenuCombined.debug then
-        print("--- InGameMenuCombined:onTerminateLeaseClicked")
-    end
-    
-    -- Get the selected rented field
-    local index = self.selectedRentedFieldIndex
-    if not index then
-        InfoDialog.show(g_i18n:getText("ui_terminate_no_selection") or "Please select a leased field to terminate.")
-        return
-    end
-    
-    -- Get rented fields from TenantManager
-    local rentedFields = {}
-    if NXTenantFarmer.tenantManager then
-        rentedFields = NXTenantFarmer.tenantManager:fetchTenantFields()
-    end
-    
-    local entry = rentedFields[index]
-    
-    if not entry or not entry.farmland or not entry.farmland.id then
-        if InGameMenuCombined.debug then
-            print("--- ERROR: Invalid selected field")
+        for _, l in ipairs(m:getListings()) do
+            local farmland = U.getFarmland(l.farmlandId)
+            if farmland ~= nil then
+                local row = { listing = l, farmland = farmland, area = U.fieldAreaHa(farmland), marketRent = l.annualRent }
+                row.crop, row.cropState, row.icon = cropInfo(farmland)
+                table.insert(self.rows.market, row)
+            end
         end
-        return
+        self:sortRows(self.rows.market, self.sort.market)
     end
-    
-    local farmlandId = entry.farmland.id
-    local farmlandName = entry.farmland.name or tostring(farmlandId)
-    
-    -- Show confirmation dialog
-    local text = string.format(
-        g_i18n:getText("ui_terminate_confirm_text") or "Do you want to terminate the lease for %s? The field will be returned to its owner.",
-        farmlandName
-    )
-    local title = g_i18n:getText("ui_terminate_confirm_title") or "Terminate Lease"
-    
-    YesNoDialog.show(
-        self.onYesNoTerminateLease,
-        self,
-        text,
-        title
-    )
-end
 
-function InGameMenuCombined:onYesNoTerminateLease(accepted)
-    if not accepted then
-        return
+    for _, list in ipairs({ self.myLandTable, self.tenderTable, self.rentInTable, self.letOutTable, self.marketTable }) do
+        if list ~= nil then list:reloadData() end
     end
-    
-    local index = self.selectedRentedFieldIndex
-    
-    -- Get rented fields from TenantManager
-    local rentedFields = {}
-    if NXTenantFarmer.tenantManager then
-        rentedFields = NXTenantFarmer.tenantManager:fetchTenantFields()
-    end
-    
-    local entry = rentedFields[index]
-    
-    if not entry or not entry.farmland or not entry.farmland.id or not entry.lease then
-        if InGameMenuCombined.debug then
-            print("--- ERROR: Invalid entry or missing lease data")
-        end
-        return
-    end
-    
-    local farmlandId = entry.farmland.id
-    local farmlandName = entry.farmland.name or tostring(farmlandId)
-    
-    -- ✅ FIX: Get the original owner from the lease agreement
-    local originalOwner = entry.lease.originalOwner or FarmlandManager.NO_OWNER_FARM_ID
-    
-    if InGameMenuCombined.debug then
-        print(string.format("--- Confirming termination of lease for farmland %d", farmlandId))
-        print(string.format("--- Original owner: %d", originalOwner))
-    end
-    
-    -- ✅ FIX: Pass the originalOwner as the second parameter
-    NXTenantFarmer.leaseManager:terminateLease(farmlandId, originalOwner)
-    
-    if InGameMenuCombined.debug then
-        print("✅ Lease terminated successfully")
-    end
-    
-    -- Show success message
-    local successText = string.format(
-        g_i18n:getText("ui_terminate_success") or "Successfully terminated lease for %s. The field has been returned to its owner.",
-        farmlandName
-    )
-    InfoDialog.show(successText)
-    
-    -- Clear selection
-    self.selectedRentedFieldIndex = nil
-    
-    -- Refresh the display
-    self:updateContent()
+    self:updateFooters()
     self:updateBalance()
+    self:updateButtons()
+    if self.currentPage == P.PAGE_SETTINGS then self:updateSettingsContent() end
 end
 
--- ========================================
--- TABLE DATA SOURCE FUNCTIONS
--- ========================================
+function InGameMenuNXTenancy:sortRows(rows, sort)
+    table.sort(rows, function(a, b)
+        local va, vb
+        if sort.col == "area" then
+            va, vb = a.area or 0, b.area or 0
+        elseif sort.col == "crop" then
+            va, vb = a.crop or "", b.crop or ""
+        elseif sort.col == "rent" then
+            va, vb = a.marketRent or 0, b.marketRent or 0
+        else
+            va, vb = farmlandNumber(a.farmland), farmlandNumber(b.farmland)
+        end
+        if va == vb then
+            return farmlandNumber(a.farmland) < farmlandNumber(b.farmland)
+        end
+        if sort.asc then return va < vb end
+        return va > vb
+    end)
+end
 
-function InGameMenuCombined:updateBalance()
-    if self.currentBalanceText and g_currentMission then
-        local farmId  = g_currentMission:getFarmId()
-        local balance = g_currentMission:getMoney(farmId)
-        self.currentBalanceText:setText(g_i18n:formatMoney(balance, 0, true, true))
+local function toggleSort(sort, col)
+    if sort.col == col then
+        sort.asc = not sort.asc
+    else
+        sort.col = col
+        sort.asc = not (col == "area" or col == "rent")
     end
 end
 
-function InGameMenuCombined:getNumberOfSections()
+function InGameMenuNXTenancy:onClickSortMyLandNumber() toggleSort(self.sort.myLand, "number") self:refresh() end
+function InGameMenuNXTenancy:onClickSortMyLandArea()   toggleSort(self.sort.myLand, "area")   self:refresh() end
+function InGameMenuNXTenancy:onClickSortMyLandCrop()   toggleSort(self.sort.myLand, "crop")   self:refresh() end
+function InGameMenuNXTenancy:onClickSortMarketNumber() toggleSort(self.sort.market, "number") self:refresh() end
+function InGameMenuNXTenancy:onClickSortMarketArea()   toggleSort(self.sort.market, "area")   self:refresh() end
+function InGameMenuNXTenancy:onClickSortMarketCrop()   toggleSort(self.sort.market, "crop")   self:refresh() end
+function InGameMenuNXTenancy:onClickSortMarketRent()   toggleSort(self.sort.market, "rent")   self:refresh() end
+
+function InGameMenuNXTenancy:updateFooters()
+    local m = g_nxTenancy
+    if m == nil then return end
+
+    local inHandN, inHandHa, letN, letHa, advertN = 0, 0, 0, 0, 0
+    for _, row in ipairs(self.rows.myLand) do
+        if row.agreement ~= nil then
+            letN, letHa = letN + 1, letHa + row.area
+        else
+            inHandN, inHandHa = inHandN + 1, inHandHa + row.area
+            if row.advert ~= nil then advertN = advertN + 1 end
+        end
+    end
+
+    local payable, receivable, arrears, received = 0, 0, 0, 0
+    for _, row in ipairs(self.rows.rentIn) do payable = payable + m:annualEquivalent(row.agreement) end
+    for _, row in ipairs(self.rows.letOut) do
+        local a = row.agreement
+        receivable = receivable + m:annualEquivalent(a)
+        arrears = arrears + a.arrears
+        received = received + a.totalPaid + a.totalShare
+    end
+
+    local function set(el, text) if el ~= nil then el:setText(text) end end
+    set(self.mlFootInHand, string.format("%d · %s", inHandN, U.area(inHandHa)))
+    set(self.mlFootLet, string.format("%d · %s", letN, U.area(letHa)))
+    set(self.mlFootRentRoll, U.money(receivable) .. U.text("nxt_per_year"))
+    set(self.mlFootAdvertised, tostring(advertN))
+    set(self.tnFootPayable, U.money(payable) .. U.text("nxt_per_year"))
+    set(self.tnFootReceivable, U.money(receivable) .. U.text("nxt_per_year"))
+    set(self.tnFootArrears, U.money(arrears))
+    set(self.tnFootReceived, U.money(received))
+    set(self.mkFootCount, tostring(#self.rows.market))
+    set(self.mkFootIndex, string.format("%.1f%%", (m.rentIndex - 1) * 100))
+end
+
+-- ============================================================================
+-- Lists
+-- ============================================================================
+function InGameMenuNXTenancy:rowsForList(list)
+    if list == self.myLandTable then return self.rows.myLand, "myLand" end
+    if list == self.tenderTable then return self.rows.tenders, "tenders" end
+    if list == self.rentInTable then return self.rows.rentIn, "rentIn" end
+    if list == self.letOutTable then return self.rows.letOut, "letOut" end
+    if list == self.marketTable then return self.rows.market, "market" end
+    return {}, nil
+end
+
+function InGameMenuNXTenancy:selectedRow(key)
+    local idx = self.sel[key]
+    if idx == nil then return nil end
+    return self.rows[key][idx]
+end
+
+function InGameMenuNXTenancy:selectedTenancy()
+    local row = self:selectedRow(self.tenancyFocus == "out" and "letOut" or "rentIn")
+    if row == nil then
+        row = self:selectedRow(self.tenancyFocus == "out" and "rentIn" or "letOut")
+    end
+    return row
+end
+
+function InGameMenuNXTenancy:getNumberOfSections()
     return 1
 end
 
-function InGameMenuCombined:getNumberOfItemsInSection(list, section)
-    if list == self.fieldTable then
-        return #self.fieldManager:getPlayerFields()
-    elseif list == self.rentedFieldsTable then
-        return #self.fieldManager:getRentedFields()
-    elseif list == self.leaseFieldsTable then
-        return #self.fieldManager:getLeaseFields()
-    elseif list == self.rentedOutFieldsTable then
-        return #self:getRentedOutFields()
-    end
-    return 0
+function InGameMenuNXTenancy:getNumberOfItemsInSection(list, section)
+    local rows = self:rowsForList(list)
+    return #rows
 end
 
-function InGameMenuCombined:populateCellForItemInSection(list, section, index, cell)
-    if list == self.fieldTable then
-        self:populateFieldCell(cell, index)
-    elseif list == self.rentedFieldsTable then
-        self:populateRentedFieldCell(cell, index)
-    elseif list == self.leaseFieldsTable then
-        self:populateLeaseFieldCell(cell, index)
-    elseif list == self.rentedOutFieldsTable then
-        self:populateRentedOutFieldCell(cell, index)
-    end
+function InGameMenuNXTenancy:onListSelectionChanged(list, section, index)
+    local _, key = self:rowsForList(list)
+    if key == nil then return end
+    self.sel[key] = index
+    if key == "rentIn" then self.tenancyFocus = "in" end
+    if key == "letOut" then self.tenancyFocus = "out" end
+    self:updateButtons()
 end
 
--- ========================================
--- CELL POPULATION HELPERS
--- ========================================
+function InGameMenuNXTenancy:onListItemDoubleClick(list, section, index)
+    local _, key = self:rowsForList(list)
+    self.sel[key] = index
+    if key == "myLand" then self:onMyLandDetails()
+    elseif key == "tenders" then self:onOfferDetails()
+    elseif key == "rentIn" or key == "letOut" then
+        self.tenancyFocus = key == "rentIn" and "in" or "out"
+        self:onTenancyDetails()
+    elseif key == "market" then self:onListingDetails() end
+end
 
-function InGameMenuCombined:populateFieldCell(cell, index)
-    local entry = self.fieldManager:getPlayerFields()[index]
-    if not entry then return end
+local function setText(cell, name, text, color)
+    local el = cell:getAttribute(name)
+    if el == nil then return end
+    if el.setText ~= nil then el:setText(text or "") end
+    if color ~= nil then el.textColor = color end
+end
 
-    local function safeSetText(n, t)
-        local a = cell:getAttribute(n)
-        if a and a.setText then a:setText(t) end
-    end
-    local function safeSetColor(n, c)
-        local a = cell:getAttribute(n)
-        if a then a.textColor = c end
-    end
-
-    safeSetText("farmlandName",  entry.farmland.name)
-    safeSetText("farmlandOwner", entry.farmName)
-    safeSetColor("farmlandOwner", entry.farmColor)
-    safeSetText("farmlandAreaHa", string.format("%.2f %s", g_i18n:getArea(entry.farmlandArea), g_i18n:getAreaUnit()))
-
-    if entry.fieldArea ~= nil then
-        safeSetText("fieldAreaHa", string.format("%.2f %s", g_i18n:getArea(entry.fieldArea), g_i18n:getAreaUnit()))
+local function setIcon(cell, name, file)
+    local el = cell:getAttribute(name)
+    if el == nil then return end
+    if file ~= nil then
+        el:setImageFilename(file)
+        el:setVisible(true)
     else
-        safeSetText("fieldAreaHa", "--")
+        el:setVisible(false)
     end
-
-    -- Use FieldManager for crop info
-    local cropName, stateText, iconFile = self.fieldManager:getCropInfo(entry)
-    safeSetText("fieldCrop",      cropName)
-    safeSetText("fieldCropState", stateText)
-
-    local iconAttr = cell:getAttribute("ftIcon")
-    if iconAttr then
-        if iconFile then
-            iconAttr:setImageFilename(iconFile)
-            iconAttr:setVisible(true)
-        else
-            iconAttr:setVisible(false)
-        end
-    end
-
-    -- Rental income: how much the player would earn (or is earning) per month
-    local farmlandId = entry.farmland.id
-    local incomeText = "--"
-    if g_rentManager and g_rentManager:isFarmlandRentedOut(farmlandId) then
-        -- Field is currently rented out - show actual income in green
-        local agreement = g_rentManager:getRentAgreement(farmlandId)
-        incomeText = g_i18n:formatMoney(agreement.price, 0, true, true) .. "/mo"
-        safeSetColor("rentalIncome", { 0, 1, 0, 1 })
-    elseif g_rentManager then
-        -- Field is not rented out - show potential income
-        local potentialRent = g_rentManager:priceForFarmland(farmlandId)
-        incomeText = g_i18n:formatMoney(potentialRent, 0, true, true) .. "/mo"
-        safeSetColor("rentalIncome", { 1, 1, 1, 0.5 })
-    end
-    safeSetText("rentalIncome", incomeText)
 end
 
-function InGameMenuCombined:populateRentedFieldCell(cell, index)
-    local entry = self.fieldManager:getRentedFields()[index]
-    if not entry then 
-        -- No data - show placeholders
-        local function safeSetText(n, t)
-            local a = cell:getAttribute(n)
-            if a and a.setText then a:setText(t) end
+local COLOR_GOOD  = { 0.3, 1, 0.3, 1 }
+local COLOR_WARN  = { 1, 0.8, 0, 1 }
+local COLOR_BAD   = { 1, 0.4, 0.4, 1 }
+local COLOR_PLAIN = { 1, 1, 1, 1 }
+local COLOR_DIM   = { 1, 1, 1, 0.5 }
+
+function InGameMenuNXTenancy:rentTypeText(rec)
+    if rec.rentType == C.RENT_CROP_SHARE then
+        return U.text("nxt_share_pct", rec.sharePct)
+    end
+    return U.text(C.RENT_TYPE_KEYS[rec.rentType] or "nxt_rent_cash")
+end
+
+function InGameMenuNXTenancy:rentText(rec)
+    if rec.rentType == C.RENT_CROP_SHARE then
+        return "~" .. U.money(g_nxTenancy:annualEquivalent(rec))
+    end
+    return U.money(rec.annualRent)
+end
+
+function InGameMenuNXTenancy:termText(a)
+    local m = g_nxTenancy
+    if a.termMonths > 0 and m:isInFixedTerm(a) then
+        return U.months(m:termEndMonth(a) - m.monthCounter)
+    end
+    return U.text("nxt_periodic")
+end
+
+function InGameMenuNXTenancy:statusText(a)
+    local m = g_nxTenancy
+    if a.noticeEndMonth >= 0 then
+        local key = a.noticeReason == M.REASON_ARREARS and "nxt_status_notice_arrears" or "nxt_status_notice"
+        return U.text(key, U.months(a.noticeEndMonth - m.monthCounter)), COLOR_BAD
+    end
+    if a.arrears > 0 then
+        return U.text("nxt_status_arrears", U.money(a.arrears)), COLOR_BAD
+    end
+    if a.direction == C.DIR_OUT and NXTenancyCrews ~= nil then
+        local work, completion = NXTenancyCrews.getFieldActivity(a.farmlandId)
+        if work ~= nil then
+            return U.text("nxt_status_crew", work, math.floor((completion or 0) * 100 + 0.5)), COLOR_GOOD
         end
-        safeSetText("rentedFieldName",    "--")
-        safeSetText("rentedLandlord",     "--")
-        safeSetText("rentedTenant",       "--")
-        safeSetText("rentedFarmlandArea", "--")
-        safeSetText("rentedFieldArea",    "--")
-        safeSetText("rentedRentCost",     "--")
-        safeSetText("rentedDuration",     "--")
-        safeSetText("rentedCrop",         "--")
-        safeSetText("rentedCropState",    "--")
+    end
+    if m:isInFixedTerm(a) then
+        return U.text("nxt_status_fixed"), COLOR_GOOD
+    end
+    return U.text("nxt_status_periodic"), COLOR_WARN
+end
+
+function InGameMenuNXTenancy:populateCellForItemInSection(list, section, index, cell)
+    local rows, key = self:rowsForList(list)
+    local row = rows[index]
+    if row == nil then return end
+    local m = g_nxTenancy
+
+    if key == "myLand" then
+        local a, adv = row.agreement, row.advert
+        setText(cell, "mlField", row.farmland.name)
+        if a ~= nil then
+            setText(cell, "mlStatus", U.text("nxt_status_let_to", a.counterpartyName), COLOR_WARN)
+            setText(cell, "mlRent", self:rentText(a) .. U.text("nxt_per_year"), COLOR_GOOD)
+            setText(cell, "mlTerm", self:termText(a))
+        elseif adv ~= nil then
+            setText(cell, "mlStatus", U.text("nxt_status_advertised", m:countOffers(adv)), COLOR_GOOD)
+            setText(cell, "mlRent", U.money(row.marketRent) .. U.text("nxt_per_year"), COLOR_DIM)
+            setText(cell, "mlTerm", "--")
+        else
+            setText(cell, "mlStatus", U.text(row.area > 0 and "nxt_status_in_hand" or "nxt_status_no_field"), COLOR_PLAIN)
+            setText(cell, "mlRent", row.area > 0 and (U.money(row.marketRent) .. U.text("nxt_per_year")) or "--", COLOR_DIM)
+            setText(cell, "mlTerm", "--")
+        end
+        setText(cell, "mlArea", row.area > 0 and U.area(row.area) or "--")
+        setText(cell, "mlCrop", row.crop)
+        setText(cell, "mlCropState", row.cropState)
+        setIcon(cell, "mlIcon", row.icon)
+
+    elseif key == "tenders" then
+        local o = row.offer
+        setText(cell, "tdField", row.farmland ~= nil and row.farmland.name or "?")
+        setText(cell, "tdName", o.name)
+        setText(cell, "tdType", self:rentTypeText(o))
+        setText(cell, "tdOffer", self:rentText(o) .. U.text("nxt_per_year"), COLOR_GOOD)
+        setText(cell, "tdTerm", U.months(o.termMonths))
+        setText(cell, "tdPayment", U.text(C.PAY_SCHEDULE_KEYS[o.schedule]))
+        setText(cell, "tdDeposit", o.deposit > 0 and U.money(o.deposit) or "--")
+        local rg, sg = U.reliabilityGrade(o.reliability), U.skillGrade(o.skill)
+        setText(cell, "tdReliability", rg, (rg == "A" or rg == "B") and COLOR_GOOD or COLOR_BAD)
+        setText(cell, "tdSkill", sg, (sg == "A" or sg == "B") and COLOR_GOOD or COLOR_WARN)
+        setText(cell, "tdExpires", U.months(math.max(0, o.expiresMonth - m.monthCounter)))
+
+    elseif key == "rentIn" or key == "letOut" then
+        local a = row.agreement
+        setText(cell, "tnField", row.farmland ~= nil and row.farmland.name or "?")
+        setText(cell, "tnParty", a.counterpartyName)
+        setText(cell, "tnType", self:rentTypeText(a))
+        setText(cell, "tnArea", U.area(row.area))
+        setText(cell, "tnRent", self:rentText(a))
+        setText(cell, "tnCrop", row.crop)
+        setIcon(cell, "tnIcon", row.icon)
+        local status, color = self:statusText(a)
+        setText(cell, "tnStatus", status, color)
+        local dueP, amount = m:nextRentDue(a)
+        if dueP ~= nil then
+            setText(cell, "tnNext", string.format("%s %s", U.periodName(dueP), U.money(amount)))
+        else
+            setText(cell, "tnNext", U.text("nxt_at_harvest"))
+        end
+        setText(cell, "tnTerm", self:termText(a))
+
+    elseif key == "market" then
+        local l = row.listing
+        setText(cell, "mkField", row.farmland.name)
+        setText(cell, "mkLandlord", l.landlordName)
+        setText(cell, "mkArea", U.area(row.area))
+        setText(cell, "mkCrop", row.crop)
+        setText(cell, "mkCropState", row.cropState)
+        setIcon(cell, "mkIcon", row.icon)
+        setText(cell, "mkTerm", U.months(l.termMonths))
+        setText(cell, "mkPayment", U.text(C.PAY_SCHEDULE_KEYS[l.schedule]))
+        setText(cell, "mkRent", U.money(l.annualRent) .. U.text("nxt_per_year"), COLOR_WARN)
+    end
+end
+
+-- ============================================================================
+-- Confirmations
+-- ============================================================================
+function InGameMenuNXTenancy:confirm(text, title, action, a1, a2)
+    self.pending = { action = action, a1 = a1, a2 = a2 }
+    YesNoDialog.show(self.onConfirmResult, self, text, title)
+end
+
+function InGameMenuNXTenancy:onConfirmResult(yes)
+    local p = self.pending
+    self.pending = nil
+    if yes and p ~= nil and g_nxTenancy ~= nil then
+        g_nxTenancy:requestAction(p.action, p.a1, p.a2)
+        self.needsRefresh = true
+    end
+end
+
+local function info(lines)
+    InfoDialog.show(table.concat(lines, "\n"))
+end
+
+-- ============================================================================
+-- My Land actions
+-- ============================================================================
+function InGameMenuNXTenancy:onAdvertClicked()
+    local row = self:selectedRow("myLand")
+    if row == nil or row.agreement ~= nil then return end
+    local name = row.farmland.name
+    if row.advert ~= nil then
+        self:confirm(U.text("nxt_confirm_withdraw", name), U.text("nxt_btn_withdraw"), M.ACTION_WITHDRAW, row.farmland.id)
+    else
+        if row.area <= 0 then
+            InfoDialog.show(U.text("nxt_msg_no_field"))
+            return
+        end
+        self:confirm(U.text("nxt_confirm_advertise", name, U.money(row.marketRent)), U.text("nxt_btn_advertise"),
+            M.ACTION_ADVERTISE, row.farmland.id)
+    end
+end
+
+function InGameMenuNXTenancy:onMyLandDetails()
+    local row = self:selectedRow("myLand")
+    if row == nil then return end
+    if row.agreement ~= nil then
+        self:showAgreementDetails(row.agreement)
         return
     end
+    local m = g_nxTenancy
+    local farmland = row.farmland
+    local area = math.max(farmland.areaInHa or 0, 0.01)
+    info({
+        U.text("nxt_det_land_title", farmland.name),
+        U.text("nxt_det_land_value", U.money(farmland.price), U.money(farmland.price / area)),
+        U.text("nxt_det_field_area", U.area(row.area)),
+        U.text("nxt_det_market_rent", U.money(row.marketRent), U.money(m:marketRentPerHa(farmland))),
+        U.text("nxt_det_market_basis", m:getSetting("rentYieldPct"), math.floor(C.RENT_SHARE_OF_GROSS * 100)),
+        row.advert ~= nil and U.text("nxt_det_advertised", m:countOffers(row.advert)) or U.text("nxt_det_how_to_let"),
+    })
+end
 
-    local function safeSetText(n, t)
-        local a = cell:getAttribute(n)
-        if a and a.setText then a:setText(t) end
+-- ============================================================================
+-- Tenders
+-- ============================================================================
+function InGameMenuNXTenancy:offerSummary(o)
+    local m = g_nxTenancy
+    local farmland = U.getFarmland(o.farmlandId)
+    local market = m:marketRent(farmland)
+    local annual = m:annualEquivalent(o)
+    local arch = C.ARCHETYPES[o.archetype]
+    local lines = {
+        U.text("nxt_det_offer_title", o.name, arch ~= nil and U.text(arch.key) or ""),
+        U.text("nxt_det_field", farmland ~= nil and farmland.name or "?", U.area(U.fieldAreaHa(farmland))),
+    }
+    if o.rentType == C.RENT_CROP_SHARE then
+        lines[#lines + 1] = U.text("nxt_det_offer_share", o.sharePct, U.money(annual))
+    elseif o.rentType == C.RENT_FLEX then
+        lines[#lines + 1] = U.text("nxt_det_offer_flex", U.money(o.annualRent), math.floor(C.FLEX_BONUS_RATE * 100))
+    else
+        lines[#lines + 1] = U.text("nxt_det_offer_cash", U.money(o.annualRent))
     end
-    local function safeSetColor(n, c)
-        local a = cell:getAttribute(n)
-        if a then a.textColor = c end
+    if market > 0 then
+        lines[#lines + 1] = U.text("nxt_det_vs_market", math.floor(annual / market * 100 + 0.5), U.money(market))
+    end
+    lines[#lines + 1] = U.text("nxt_det_terms", U.months(o.termMonths), U.text(C.PAY_SCHEDULE_KEYS[o.schedule]))
+    lines[#lines + 1] = U.text("nxt_det_grades", U.reliabilityGrade(o.reliability), U.skillGrade(o.skill), U.careGrade(o.care))
+    lines[#lines + 1] = o.deposit > 0 and U.text("nxt_det_deposit", U.money(o.deposit)) or U.text("nxt_det_no_deposit")
+    if o.rentType ~= C.RENT_CROP_SHARE then
+        local first = o.annualRent * U.monthsToNextRentDay(o.schedule, U.currentPeriod()) / 12
+        lines[#lines + 1] = U.text("nxt_det_first_payment", U.money(first))
+    end
+    return lines
+end
+
+function InGameMenuNXTenancy:onOfferDetails()
+    local row = self:selectedRow("tenders")
+    if row == nil then return end
+    info(self:offerSummary(row.offer))
+end
+
+function InGameMenuNXTenancy:onAcceptOffer()
+    local row = self:selectedRow("tenders")
+    if row == nil then return end
+    local lines = self:offerSummary(row.offer)
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = U.text("nxt_confirm_accept")
+    self:confirm(table.concat(lines, "\n"), U.text("nxt_btn_accept_offer"), M.ACTION_ACCEPT_OFFER, row.offer.id)
+end
+
+function InGameMenuNXTenancy:onRejectOffer()
+    local row = self:selectedRow("tenders")
+    if row == nil then return end
+    self:confirm(U.text("nxt_confirm_reject", row.offer.name), U.text("nxt_btn_reject_offer"), M.ACTION_REJECT_OFFER, row.offer.id)
+end
+
+-- ============================================================================
+-- Tenancies
+-- ============================================================================
+function InGameMenuNXTenancy:showAgreementDetails(a)
+    local m = g_nxTenancy
+    local farmland = U.getFarmland(a.farmlandId)
+    local isOut = a.direction == C.DIR_OUT
+    local lines = {}
+
+    if isOut then
+        local arch = C.ARCHETYPES[a.archetype]
+        lines[#lines + 1] = U.text("nxt_det_let_title", farmland and farmland.name or "?", a.counterpartyName,
+            arch ~= nil and U.text(arch.key) or "")
+    else
+        lines[#lines + 1] = U.text("nxt_det_rent_title", farmland and farmland.name or "?", a.counterpartyName)
     end
 
-    -- Field name
-    safeSetText("rentedFieldName", entry.farmland.name)
-    
-    -- Landlord (Owner)
-    safeSetText("rentedLandlord", entry.ownerName)
-    safeSetColor("rentedLandlord", entry.ownerColor)
-    
-    -- Tenant (always "You")
-    safeSetText("rentedTenant", entry.tenantName)
-    
-    -- Farmland area
-    safeSetText("rentedFarmlandArea", string.format("%.2f %s", g_i18n:getArea(entry.farmlandArea), g_i18n:getAreaUnit()))
-    
-    -- Field area
-    if entry.fieldArea ~= nil then
-        safeSetText("rentedFieldArea", string.format("%.2f %s", g_i18n:getArea(entry.fieldArea), g_i18n:getAreaUnit()))
+    if a.rentType == C.RENT_CROP_SHARE then
+        lines[#lines + 1] = U.text("nxt_det_offer_share", a.sharePct, U.money(m:annualEquivalent(a)))
+    elseif a.rentType == C.RENT_FLEX then
+        lines[#lines + 1] = U.text("nxt_det_offer_flex", U.money(a.annualRent), math.floor(C.FLEX_BONUS_RATE * 100))
     else
-        safeSetText("rentedFieldArea", "--")
+        local area = math.max(U.fieldAreaHa(farmland), 0.01)
+        lines[#lines + 1] = U.text("nxt_det_cash_rent", U.money(a.annualRent), U.money(a.annualRent / area),
+            U.text(C.PAY_SCHEDULE_KEYS[a.schedule]))
     end
-    
-    -- Rent cost
-    if NXTenantFarmer.tenantManager then
-        local costText = NXTenantFarmer.tenantManager:getFormattedLeaseCost(entry.lease)
-        safeSetText("rentedRentCost", costText)
+
+    if a.termMonths > 0 and m:isInFixedTerm(a) then
+        lines[#lines + 1] = U.text("nxt_det_term_fixed", U.months(a.termMonths), U.months(m:termEndMonth(a) - m.monthCounter))
     else
-        safeSetText("rentedRentCost", "--")
+        lines[#lines + 1] = U.text("nxt_det_term_periodic", U.months(m.monthCounter - a.startMonth))
     end
-    
-    -- Lease duration
-    if NXTenantFarmer.tenantManager then
-        local durationText = NXTenantFarmer.tenantManager:getLeaseDuration(entry.lease)
-        safeSetText("rentedDuration", durationText)
+
+    local dueP, amount = m:nextRentDue(a)
+    if dueP ~= nil then
+        lines[#lines + 1] = U.text("nxt_det_next_rent", U.periodName(dueP), U.money(amount))
+        local nextReview = a.lastReviewMonth + C.RENT_REVIEW_MONTHS - m.monthCounter
+        lines[#lines + 1] = U.text("nxt_det_review", U.months(math.max(0, nextReview)))
+    end
+
+    if isOut then
+        lines[#lines + 1] = U.text("nxt_det_grades", U.reliabilityGrade(a.reliability), U.skillGrade(a.skill), U.careGrade(a.care))
+        lines[#lines + 1] = U.text("nxt_det_relationship", math.floor(a.relationship), a.contractsDone)
+        lines[#lines + 1] = U.text("nxt_det_money_out", U.money(a.totalPaid), U.money(a.totalShare),
+            U.money(a.deposit), U.money(a.arrears))
+        lines[#lines + 1] = U.text("nxt_det_payments", a.onTimePayments, a.missedPayments)
     else
-        safeSetText("rentedDuration", "--")
+        lines[#lines + 1] = U.text("nxt_det_money_in", U.money(a.totalPaid))
     end
-    
-    -- Crop information
-    if NXTenantFarmer.tenantManager then
-        local cropName, stateText, iconFile = NXTenantFarmer.tenantManager:getCropInfo(entry)
-        safeSetText("rentedCrop", cropName)
-        safeSetText("rentedCropState", stateText)
-        
-        local iconAttr = cell:getAttribute("rentedFtIcon")
-        if iconAttr then
-            if iconFile then
-                iconAttr:setImageFilename(iconFile)
-                iconAttr:setVisible(true)
-            else
-                iconAttr:setVisible(false)
-            end
+
+    if a.noticeEndMonth >= 0 then
+        local who = a.noticeBy == M.NOTICE_LANDLORD and "nxt_landlord" or "nxt_tenant"
+        lines[#lines + 1] = U.text("nxt_det_notice", U.text(who), U.months(a.noticeEndMonth - m.monthCounter))
+    else
+        local endM = m:lawfulNoticeEnd(a, m:getSetting("noticeMonths"))
+        lines[#lines + 1] = U.text("nxt_det_notice_would_end", U.months(endM - m.monthCounter))
+    end
+
+    local tenantRight = U.tenantRightValue(farmland)
+    if isOut then
+        lines[#lines + 1] = U.text("nxt_det_exit_out", U.money(m:surrenderPremium(a)), U.money(tenantRight),
+            U.money(m:dilapidations(a)))
+    else
+        lines[#lines + 1] = U.text("nxt_det_exit_in", U.money(m:surrenderPremium(a)), U.money(tenantRight))
+    end
+
+    local history = D.getHistory(a)
+    if #history > 0 then
+        lines[#lines + 1] = U.text("nxt_det_history")
+        for i = math.max(1, #history - 3), #history do
+            local h = history[i]
+            local ago = m.monthCounter - h.month
+            lines[#lines + 1] = string.format("  %s: %s", ago <= 0 and U.text("nxt_this_month") or U.text("nxt_months_ago", ago), h.text)
         end
+    end
+    info(lines)
+end
+
+function InGameMenuNXTenancy:onTenancyDetails()
+    local row = self:selectedTenancy()
+    if row ~= nil then self:showAgreementDetails(row.agreement) end
+end
+
+function InGameMenuNXTenancy:onServeNotice()
+    local row = self:selectedTenancy()
+    if row == nil then return end
+    local m = g_nxTenancy
+    local a = row.agreement
+    local name = row.farmland ~= nil and row.farmland.name or "?"
+    local text
+    if a.direction == C.DIR_OUT and m:isInBreach(a) then
+        text = U.text("nxt_confirm_notice_arrears", a.counterpartyName, U.money(a.arrears), U.months(C.ARREARS_NOTICE_MONTHS))
     else
-        safeSetText("rentedCrop", "--")
-        safeSetText("rentedCropState", "--")
+        local endM = m:lawfulNoticeEnd(a, m:getSetting("noticeMonths"))
+        local key = a.direction == C.DIR_OUT and "nxt_confirm_notice_out" or "nxt_confirm_notice_in"
+        text = U.text(key, name, U.months(endM - m.monthCounter))
+        if a.direction == C.DIR_OUT then
+            text = text .. "\n" .. U.text("nxt_confirm_notice_tenant_right")
+        end
+    end
+    self:confirm(text, U.text("nxt_btn_notice"), M.ACTION_SERVE_NOTICE, a.id)
+end
+
+function InGameMenuNXTenancy:onSurrender()
+    local row = self:selectedTenancy()
+    if row == nil then return end
+    local m = g_nxTenancy
+    local a = row.agreement
+    local name = row.farmland ~= nil and row.farmland.name or "?"
+    local premium = m:surrenderPremium(a)
+    local tenantRight = U.tenantRightValue(row.farmland)
+    local text
+    if a.direction == C.DIR_OUT then
+        text = U.text("nxt_confirm_surrender_out", a.counterpartyName, name, U.money(premium), U.money(tenantRight),
+            U.money(m:dilapidations(a)))
+    else
+        text = U.text("nxt_confirm_surrender_in", a.counterpartyName, name, U.money(premium), U.money(tenantRight))
+    end
+    self:confirm(text, U.text("nxt_btn_surrender"), M.ACTION_SURRENDER, a.id)
+end
+
+-- ============================================================================
+-- Market
+-- ============================================================================
+function InGameMenuNXTenancy:listingSummary(row)
+    local m = g_nxTenancy
+    local l = row.listing
+    local market = m:marketRent(row.farmland)
+    local first = l.annualRent * U.monthsToNextRentDay(l.schedule, U.currentPeriod()) / 12
+    local lines = {
+        U.text("nxt_det_listing_title", row.farmland.name, l.landlordName),
+        U.text("nxt_det_field", row.farmland.name, U.area(row.area)),
+        U.text("nxt_det_cash_rent", U.money(l.annualRent), U.money(l.annualRent / math.max(row.area, 0.01)),
+            U.text(C.PAY_SCHEDULE_KEYS[l.schedule])),
+    }
+    if market > 0 then
+        lines[#lines + 1] = U.text("nxt_det_vs_market", math.floor(l.annualRent / market * 100 + 0.5), U.money(market))
+    end
+    lines[#lines + 1] = U.text("nxt_det_terms", U.months(l.termMonths), U.text(C.PAY_SCHEDULE_KEYS[l.schedule]))
+    lines[#lines + 1] = U.text("nxt_det_first_payment", U.money(first))
+    lines[#lines + 1] = U.text("nxt_det_listing_expires", U.months(math.max(0, l.expiresMonth - m.monthCounter)))
+    lines[#lines + 1] = U.text("nxt_det_listing_rules")
+    return lines
+end
+
+function InGameMenuNXTenancy:onListingDetails()
+    local row = self:selectedRow("market")
+    if row ~= nil then info(self:listingSummary(row)) end
+end
+
+function InGameMenuNXTenancy:onTakeListing()
+    local row = self:selectedRow("market")
+    if row == nil then return end
+    local lines = self:listingSummary(row)
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = U.text("nxt_confirm_take")
+    self:confirm(table.concat(lines, "\n"), U.text("nxt_btn_take"), M.ACTION_TAKE_LISTING, row.listing.id)
+end
+
+-- ============================================================================
+-- Settings
+-- ============================================================================
+local function canEditSettings()
+    return g_currentMission:getIsServer() or g_currentMission.isMasterUser == true
+end
+
+function InGameMenuNXTenancy:updateSettingsContent()
+    local m = g_nxTenancy
+    if m == nil then return end
+    local function onOff(v) return U.text(v and "nxt_on" or "nxt_off") end
+
+    if self.settingRentYieldValue ~= nil then
+        self.settingRentYieldValue:setText(string.format("%.1f%%", m:getSetting("rentYieldPct")))
+    end
+    if self.settingNoticeValue ~= nil then
+        self.settingNoticeValue:setText(U.months(m:getSetting("noticeMonths")))
+    end
+    if self.settingRiskButton ~= nil then
+        self.settingRiskButton:setText(onOff(m:getSetting("tenantRisk")))
+    end
+    if self.settingContractsButton ~= nil then
+        self.settingContractsButton:setText(onOff(m:getSetting("tenantContracts")))
+    end
+    if self.settingAutoEnableButton ~= nil then
+        self.settingAutoEnableButton:setText(onOff(m:getSetting("autoEnableAiWorkers")))
+    end
+    if self.settingWorkersValue ~= nil then
+        self.settingWorkersValue:setText(tostring(m:getSetting("targetWorkerCount")))
     end
 end
 
-function InGameMenuCombined:populateLeaseFieldCell(cell, index)
-    local entry = self.fieldManager:getLeaseFields()[index]
-    if not entry then return end
-
-    local function safeSetText(n, t)
-        local a = cell:getAttribute(n)
-        if a and a.setText then a:setText(t) end
+function InGameMenuNXTenancy:changeSetting(key, value)
+    local m = g_nxTenancy
+    if m == nil then return end
+    if not canEditSettings() then
+        InfoDialog.show(U.text("nxt_msg_admin_only"))
+        return
     end
-    local function safeSetColor(n, c)
-        local a = cell:getAttribute(n)
-        if a then a.textColor = c end
-    end
-
-    safeSetText("leaseFarmlandName",  entry.farmland.name)
-    safeSetText("leaseFarmlandOwner", entry.farmName)
-    safeSetColor("leaseFarmlandOwner", entry.farmColor)
-    safeSetText("leaseFarmlandAreaHa", string.format("%.2f %s", g_i18n:getArea(entry.farmlandArea), g_i18n:getAreaUnit()))
-
-    if entry.fieldArea ~= nil then
-        safeSetText("leaseFieldAreaHa", string.format("%.2f %s", g_i18n:getArea(entry.fieldArea), g_i18n:getAreaUnit()))
-    else
-        safeSetText("leaseFieldAreaHa", "--")
-    end
-
-    -- Use FieldManager for crop info
-    local cropName, stateText, iconFile = self.fieldManager:getCropInfo(entry)
-    safeSetText("leaseFieldCrop",      cropName)
-    safeSetText("leaseFieldCropState", stateText)
-
-    local iconAttr = cell:getAttribute("leaseFtIcon")
-    if iconAttr then
-        if iconFile then
-            iconAttr:setImageFilename(iconFile)
-            iconAttr:setVisible(true)
-        else
-            iconAttr:setVisible(false)
-        end
-    end
-
-    -- Calculate and display lease cost
-    if NXTenantFarmer.leaseManager and entry.farmland.id then
-        local monthlyPrice = NXTenantFarmer.leaseManager:calculateLeasePrice(entry.farmland.id)
-        local formattedPrice = g_i18n:formatMoney(monthlyPrice, 0, true, true) .. "/mo"
-        safeSetText("leaseCost", formattedPrice)
-    else
-        safeSetText("leaseCost", "--")
-    end
+    local index
+    for i, k in ipairs(M.SETTING_KEYS) do if k == key then index = i end end
+    local encoded = value
+    if type(value) == "boolean" then encoded = value and 1 or 0 end
+    if key == "rentYieldPct" then encoded = math.floor(value * 10 + 0.5) end
+    m:requestAction(M.ACTION_SETTING, index, encoded)
+    -- show the new value straight away on the host; clients update on sync
+    if m.isServer then self:updateSettingsContent() end
 end
 
-function InGameMenuCombined:populateRentedOutFieldCell(cell, index)
-    local entries = self:getRentedOutFields()
-    local entry   = entries[index]
-    if not entry then return end
-
-    local function safeSetText(n, t)
-        local a = cell:getAttribute(n)
-        if a and a.setText then a:setText(t) end
-    end
-
-    safeSetText("rentedOutFieldName",    entry.farmland.name)
-    safeSetText("rentedOutFarmlandArea", string.format("%.2f %s", g_i18n:getArea(entry.farmlandArea), g_i18n:getAreaUnit()))
-
-    -- Owner (player's farm)
-    local function safeSetColor(n, c)
-        local a = cell:getAttribute(n)
-        if a then a.textColor = c end
-    end
-    safeSetText("rentedOutOwner", entry.ownerName or g_i18n:getText("ownerYou"))
-    if entry.ownerColor then
-        safeSetColor("rentedOutOwner", entry.ownerColor)
-    end
-
-    -- Tenant (NPC)
-    safeSetText("rentedOutTenant", entry.tenantName or "NPC")
-
-    if entry.fieldArea ~= nil then
-        safeSetText("rentedOutFieldArea", string.format("%.2f %s", g_i18n:getArea(entry.fieldArea), g_i18n:getAreaUnit()))
-    else
-        safeSetText("rentedOutFieldArea", "--")
-    end
-
-    -- Crop info
-    safeSetText("rentedOutCrop",      entry.cropName or "--")
-    safeSetText("rentedOutCropState", "--")
-
-    local iconAttr = cell:getAttribute("rentedOutFtIcon")
-    if iconAttr then
-        if entry.fruitType then
-            iconAttr:setImageFilename(entry.fruitType.fillType.hudOverlayFilename)
-            iconAttr:setVisible(true)
-        else
-            iconAttr:setVisible(false)
-        end
-    end
-
-    -- Rental income (what the NPC pays the player each month)
-    safeSetText("rentedOutIncome",   g_i18n:formatMoney(entry.monthlyRent, 0, true, true) .. "/mo")
-
-    -- Tenancy duration
-    local dur = entry.duration or 0
-    if dur == 1 then
-        safeSetText("rentedOutDuration", "1 " .. g_i18n:getText("ui_month"))
-    else
-        safeSetText("rentedOutDuration", dur .. " " .. g_i18n:getText("ui_months"))
-    end
+function InGameMenuNXTenancy:onClickRentYieldDec()
+    self:changeSetting("rentYieldPct", math.max(C.RENT_YIELD_MIN_PCT, g_nxTenancy:getSetting("rentYieldPct") - 0.5))
+end
+function InGameMenuNXTenancy:onClickRentYieldInc()
+    self:changeSetting("rentYieldPct", math.min(C.RENT_YIELD_MAX_PCT, g_nxTenancy:getSetting("rentYieldPct") + 0.5))
 end
 
-function InGameMenuCombined:onListSelectionChanged(list, section, index)
-    if list == self.fieldTable then
-        self.selectedFieldIndex = index
-    elseif list == self.rentedFieldsTable then
-        self.selectedRentedFieldIndex = index
-        
-        -- Enable/disable terminate lease button based on selection
-        if self.subCategoryPaging.state == self.CATEGORIES.RENTED_FIELDS then
-            self.terminateLeaseButtonInfo.disabled = (index == nil)
-            self:setMenuButtonInfoDirty()
-        end
-    elseif list == self.leaseFieldsTable then
-        self.selectedLeaseFieldIndex = index
-    elseif list == self.rentedOutFieldsTable then
-        self.selectedRentedOutFieldIndex = index
-        -- Terminate Tenancy button is managed by RentManager.lua hook
-        self:setMenuButtonInfoDirty()
-    end
+local function stepOption(options, current, dir)
+    local idx = 1
+    for i, v in ipairs(options) do if v == current then idx = i end end
+    idx = U.clamp(idx + dir, 1, #options)
+    return options[idx]
 end
 
-function InGameMenuCombined:onListItemDoubleClick(list, section, index)
-    -- Warp camera to the field centre when a row is double-clicked
-    local entry = nil
-    if list == self.fieldTable then
-        entry = self.fieldManager:getPlayerFields()[index]
-    elseif list == self.leaseFieldsTable then
-        entry = self.fieldManager:getLeaseFields()[index]
-    end
-
-    if entry and entry.farmland.field ~= nil and g_currentMission.controlledVehicle == nil then
-        local x, z = entry.farmland.field:getCenterOfFieldWorldPosition()
-        local y = getTerrainHeightAtWorldPos(g_currentMission.terrainRootNode, x, 0, z)
-        -- Nudge the camera up to a comfortable overview height
-        g_currentMission.player:moveTo(x, y + 10, z)
-    end
+function InGameMenuNXTenancy:onClickNoticeDec()
+    self:changeSetting("noticeMonths", stepOption(C.NOTICE_OPTIONS, g_nxTenancy:getSetting("noticeMonths"), -1))
+end
+function InGameMenuNXTenancy:onClickNoticeInc()
+    self:changeSetting("noticeMonths", stepOption(C.NOTICE_OPTIONS, g_nxTenancy:getSetting("noticeMonths"), 1))
+end
+function InGameMenuNXTenancy:onClickToggleRisk()
+    self:changeSetting("tenantRisk", not g_nxTenancy:getSetting("tenantRisk"))
+end
+function InGameMenuNXTenancy:onClickToggleContracts()
+    self:changeSetting("tenantContracts", not g_nxTenancy:getSetting("tenantContracts"))
+end
+function InGameMenuNXTenancy:onClickToggleAutoEnable()
+    self:changeSetting("autoEnableAiWorkers", not g_nxTenancy:getSetting("autoEnableAiWorkers"))
+end
+function InGameMenuNXTenancy:onClickIncrementWorkers()
+    self:changeSetting("targetWorkerCount", g_nxTenancy:getSetting("targetWorkerCount") + 1)
+end
+function InGameMenuNXTenancy:onClickDecrementWorkers()
+    self:changeSetting("targetWorkerCount", g_nxTenancy:getSetting("targetWorkerCount") - 1)
 end
