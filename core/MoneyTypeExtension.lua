@@ -1,12 +1,9 @@
+-- Money types shown in the finances page
 local modName = g_currentModName
 
--- Register custom money type for lease payments (player pays NPC to lease a field)
+-- rent the player pays to an NPC landlord
 MoneyType.FIELD_LEASE = MoneyType.register("statisticFieldLease", "moneyTypeFieldLease", modName)
-
--- Register custom money type for rental income (NPC pays player for a rented-out field)
+-- rent, crop shares and deposits the player receives from NPC tenants
 MoneyType.FIELD_RENT = MoneyType.register("statisticFieldRent", "moneyTypeFieldRent", modName)
-
-if NXTenantFarmer and NXTenantFarmer.debug then
-    print("--- MoneyTypeExtension: Registered MoneyType.FIELD_LEASE")
-    print("--- MoneyTypeExtension: Registered MoneyType.FIELD_RENT")
-end
+-- tenant right, surrender premiums and other end-of-tenancy settlements
+MoneyType.TENANCY_COMPENSATION = MoneyType.register("statisticTenancyCompensation", "moneyTypeTenancyCompensation", modName)

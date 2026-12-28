@@ -1,40 +1,36 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 
-<GUI name="ingameMenuNXTenantFarmerOptimizer">
+<GUI name="ingameMenuNXTenantFarmer">
 
 	<GuiElement profile="fs25_menuContainer">
 
 		<GuiElement profile="fs25_menuHeaderPanel">
-
 			<Bitmap profile="fs25_menuHeaderIconBg">
-
 				<Bitmap profile="ingameMenuNXTenantFarmerMenuHeaderIcon"/>
-
-            </Bitmap>
-
-			<Text profile="fs25_menuHeaderTitle" id="categoryHeaderText" text="$l10n_ui_farmOverview"/>
-
+			</Bitmap>
+			<Text profile="fs25_menuHeaderTitle" id="categoryHeaderText" text="$l10n_nxt_title"/>
 			<RoundCorner profile="fs25_shopMoneyBoxBg" id="shopMoneyBoxBg"/>
-
 			<BoxLayout profile="fs25_shopMoneyBox" id="shopMoneyBox">
-
 				<Text profile="fs25_shopBalance" text="$l10n_ui_balance:"/>
-
 				<Text profile="fs25_shopMoney" id="currentBalanceText"/>
-
 			</BoxLayout>
-
 		</GuiElement>
 
-		<!-- Tab Navigation -->
+		<!-- Tabs (order here = page order in code) -->
 		<BoxLayout profile="fs25_subCategorySelectorTabbedBox" id="subCategoryBox">
-			<Button profile="fs25_subCategorySelectorTabbedTab" id="fieldOverviewTab" text="$l10n_ui_tab_fields">
+			<Button profile="fs25_subCategorySelectorTabbedTab" id="tabMyLand" text="$l10n_nxt_tab_my_land">
 				<ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
 			</Button>
-			<Button profile="fs25_subCategorySelectorTabbedTab" id="leaseManagerTab" text="$l10n_ui_tab_lease_manager">
+			<Button profile="fs25_subCategorySelectorTabbedTab" id="tabTenders" text="$l10n_nxt_tab_tenders">
 				<ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
 			</Button>
-			<Button profile="fs25_subCategorySelectorTabbedTab" id="rentedFieldsTab" text="$l10n_ui_tab_rented_fields">
+			<Button profile="fs25_subCategorySelectorTabbedTab" id="tabTenancies" text="$l10n_nxt_tab_tenancies">
+				<ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+			</Button>
+			<Button profile="fs25_subCategorySelectorTabbedTab" id="tabMarket" text="$l10n_nxt_tab_market">
+				<ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+			</Button>
+			<Button profile="fs25_subCategorySelectorTabbedTab" id="tabSettings" text="$l10n_nxt_tab_settings">
 				<ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
 			</Button>
 		</BoxLayout>
@@ -42,303 +38,277 @@
 		<ThreePartBitmap profile="fs25_lineSeparatorTopHighlighted" position="0px -57px" />
 		<MultiTextOption profile="fs25_subCategorySelectorTabbed" id="subCategoryPaging" position="0px -10px" onClick="updateSubCategoryPages" />
 
-		<!-- PAGE 1: Field Overview -->
-		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="fieldOverviewPage" name="layout">
-			
+		<!-- ================================================================ -->
+		<!-- PAGE 1: My Land — land you own, in hand or let                    -->
+		<!-- ================================================================ -->
+		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="pageMyLand" name="layout">
+
 			<GuiElement profile="fs25_statisticsHeaderBox">
-
-				<!-- Column Headers for Fields -->
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="70px 32px" text="$l10n_ui_header_field_num" id="fieldNumHeader" onClick="onClickSortByNumber" textAlignment="center"/>
-
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="140px 32px" text="$l10n_ui_header_owner" />
-
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="230px 0px" size="140px 32px" text="$l10n_ui_header_farmland_area" id="farmlandAreaHeader" onClick="onClickSortByFarmlandArea" textAlignment="center"/>
-
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="380px 0px" size="140px 32px" text="$l10n_ui_header_field_area" id="fieldAreaHeader" onClick="onClickSortByFieldArea" textAlignment="center"/>
-
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="600px 0px" size="150px 32px" text="$l10n_ui_header_crop" id="cropHeader" onClick="onClickSortByCrop" />
-
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="760px 0px" size="280px 32px" text="$l10n_ui_header_crop_state" />
-
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1050px 0px" size="200px 32px" text="$l10n_ui_header_rental_income" textAlignment="center"/>
-
+				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="70px 32px" text="$l10n_nxt_col_field" onClick="onClickSortMyLandNumber" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="300px 32px" text="$l10n_nxt_col_status"/>
+				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="390px 0px" size="110px 32px" text="$l10n_nxt_col_field_area" onClick="onClickSortMyLandArea"/>
+				<Button profile="ingameMenuNXTenantFarmerHeader" position="540px 0px" size="140px 32px" text="$l10n_nxt_col_crop" onClick="onClickSortMyLandCrop"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="690px 0px" size="250px 32px" text="$l10n_nxt_col_crop_state"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="950px 0px" size="150px 32px" text="$l10n_nxt_col_rent_year"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1120px 0px" size="170px 32px" text="$l10n_nxt_col_term"/>
 				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp" />
-
 			</GuiElement>
 
-			<SmoothList profile="ingameMenuNXTenantFarmerList" id="fieldTable">
-
+			<SmoothList profile="ingameMenuNXTenantFarmerList" id="myLandTable">
 				<ListItem profile="ingameMenuNXTenantFarmerListItem">
-
-					<!-- Field Number -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="70px 32px" name="farmlandName" textAlignment="center"/>
-
-					<!-- Owner -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="140px 32px" name="farmlandOwner"/>
-
-					<!-- Farmland Area -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="230px 0px" size="140px 32px" name="farmlandAreaHa" textAlignment="center"/>
-
-					<!-- Field Area -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="380px 0px" size="140px 32px" name="fieldAreaHa" textAlignment="center"/>
-
-					<!-- Crop Icon -->
-					<Bitmap position="570px 4px" size="24px 24px" name="ftIcon"/>
-
-					<!-- Crop Name -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="600px 0px" size="150px 32px" name="fieldCrop"/>
-
-					<!-- Crop State -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="760px 0px" size="280px 32px" name="fieldCropState"/>
-
-					<!-- Rental Income (what the player would earn by renting this field out) -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1050px 0px" size="200px 32px" name="rentalIncome" textAlignment="center" textColor="0 1 0 1"/>
-
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="70px 32px" name="mlField" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="300px 32px" name="mlStatus"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="390px 0px" size="110px 32px" name="mlArea"/>
+					<Bitmap position="510px 4px" size="24px 24px" name="mlIcon"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="540px 0px" size="140px 32px" name="mlCrop"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="690px 0px" size="250px 32px" name="mlCropState"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="950px 0px" size="150px 32px" name="mlRent"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1120px 0px" size="170px 32px" name="mlTerm"/>
 				</ListItem>
-
 			</SmoothList>
 
 			<ThreePartBitmap profile="ingameMenuNXTenantFarmerListSliderBox">
-
-				<Slider profile="fs25_listSlider" dataElementId="fieldTable" />
-
+				<Slider profile="fs25_listSlider" dataElementId="myLandTable" />
 			</ThreePartBitmap>
 
 			<GuiElement profile="ingameMenuNXTenantFarmerFooterBox">
-
 				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp" />
-
-				<!-- Field Summary Stats -->
-				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="10px 0px" size="200px 32px" text="$l10n_ui_field_summary"/>
-
-				<!-- Your Fields count -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="220px 0px" size="150px 32px" text="$l10n_ui_your_fields"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="380px 0px" size="80px 32px" id="yourFieldsCount" textColor="0 1 0 1"/>
-
-				<!-- Your Total Area -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="470px 0px" size="150px 32px" text="$l10n_ui_your_area"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="630px 0px" size="120px 32px" id="yourTotalArea" textColor="0 1 0 1"/>
-
-				<!-- Fields Rented Out -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="760px 0px" size="160px 32px" text="$l10n_ui_rented_out_fields"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="930px 0px" size="50px 32px" id="rentedOutCount" textColor="1 0.8 0 1"/>
-
-				<!-- Monthly Rental Income -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="990px 0px" size="160px 32px" text="$l10n_ui_monthly_income"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="1160px 0px" size="130px 32px" id="totalRentalIncome" textColor="1 0.8 0 1"/>
-
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="10px 0px" size="140px 32px" text="$l10n_nxt_foot_in_hand"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="150px 0px" size="170px 32px" id="mlFootInHand" textColor="0 1 0 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="340px 0px" size="140px 32px" text="$l10n_nxt_foot_let"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="480px 0px" size="170px 32px" id="mlFootLet" textColor="1 0.8 0 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="670px 0px" size="160px 32px" text="$l10n_nxt_foot_rent_roll"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="830px 0px" size="170px 32px" id="mlFootRentRoll" textColor="1 0.8 0 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1020px 0px" size="150px 32px" text="$l10n_nxt_foot_advertised"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="1170px 0px" size="110px 32px" id="mlFootAdvertised"/>
 			</GuiElement>
-
 		</GuiElement>
 
-		<!-- PAGE 3: Lease Manager — all fields NOT owned by the player -->
-		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="leaseManagerPage" name="layout">
+		<!-- ================================================================ -->
+		<!-- PAGE 2: Tenders — NPC applicants for land you advertised          -->
+		<!-- ================================================================ -->
+		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="pageTenders" name="layout">
 
 			<GuiElement profile="fs25_statisticsHeaderBox">
-
-				<!-- Column Headers — identical layout to Field Manager -->
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="70px 32px" text="$l10n_ui_header_field_num" id="leaseFieldNumHeader" onClick="onClickLeaseSortByNumber" textAlignment="center"/>
-
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="140px 32px" text="$l10n_ui_header_owner" id="leaseOwnerHeader" onClick="onClickLeaseSortByOwner"/>
-
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="230px 0px" size="140px 32px" text="$l10n_ui_header_farmland_area" id="leaseFarmlandAreaHeader" onClick="onClickLeaseSortByFarmlandArea" textAlignment="center"/>
-
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="380px 0px" size="140px 32px" text="$l10n_ui_header_field_area" id="leaseFieldAreaHeader" onClick="onClickLeaseSortByFieldArea" textAlignment="center"/>
-
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="600px 0px" size="150px 32px" text="$l10n_ui_header_crop" id="leaseCropHeader" onClick="onClickLeaseSortByCrop"/>
-
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="760px 0px" size="280px 32px" text="$l10n_ui_header_crop_state"/>
-
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1050px 0px" size="200px 32px" text="$l10n_ui_header_lease_costs" textAlignment="center"/>
-
-				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
-
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="70px 32px" text="$l10n_nxt_col_field" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="220px 32px" text="$l10n_nxt_col_applicant"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="310px 0px" size="150px 32px" text="$l10n_nxt_col_type"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="470px 0px" size="170px 32px" text="$l10n_nxt_col_offer"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="660px 0px" size="100px 32px" text="$l10n_nxt_col_term"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="770px 0px" size="150px 32px" text="$l10n_nxt_col_payment"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="920px 0px" size="120px 32px" text="$l10n_nxt_col_deposit"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1050px 0px" size="70px 32px" text="$l10n_nxt_col_reliability" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1130px 0px" size="70px 32px" text="$l10n_nxt_col_skill" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1210px 0px" size="80px 32px" text="$l10n_nxt_col_expires"/>
+				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp" />
 			</GuiElement>
 
-			<SmoothList profile="ingameMenuNXTenantFarmerList" id="leaseFieldsTable">
-
+			<SmoothList profile="ingameMenuNXTenantFarmerList" id="tenderTable">
 				<ListItem profile="ingameMenuNXTenantFarmerListItem">
-
-					<!-- Field Number -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="70px 32px" name="leaseFarmlandName" textAlignment="center"/>
-
-					<!-- Owner -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="140px 32px" name="leaseFarmlandOwner"/>
-
-					<!-- Farmland Area -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="230px 0px" size="140px 32px" name="leaseFarmlandAreaHa" textAlignment="center"/>
-
-					<!-- Field Area -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="380px 0px" size="140px 32px" name="leaseFieldAreaHa" textAlignment="center"/>
-
-					<!-- Crop Icon -->
-					<Bitmap position="570px 4px" size="24px 24px" name="leaseFtIcon"/>
-
-					<!-- Crop Name -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="600px 0px" size="150px 32px" name="leaseFieldCrop"/>
-
-					<!-- Crop State -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="760px 0px" size="280px 32px" name="leaseFieldCropState"/>
-
-					<!-- Lease Cost (will be populated by code) -->
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1050px 0px" size="200px 32px" name="leaseCost" textAlignment="center"/>
-
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="70px 32px" name="tdField" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="220px 32px" name="tdName"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="310px 0px" size="150px 32px" name="tdType"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="470px 0px" size="170px 32px" name="tdOffer"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="660px 0px" size="100px 32px" name="tdTerm"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="770px 0px" size="150px 32px" name="tdPayment"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="920px 0px" size="120px 32px" name="tdDeposit"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1050px 0px" size="70px 32px" name="tdReliability" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1130px 0px" size="70px 32px" name="tdSkill" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1210px 0px" size="80px 32px" name="tdExpires"/>
 				</ListItem>
-
 			</SmoothList>
 
 			<ThreePartBitmap profile="ingameMenuNXTenantFarmerListSliderBox">
-
-				<Slider profile="fs25_listSlider" dataElementId="leaseFieldsTable"/>
-
+				<Slider profile="fs25_listSlider" dataElementId="tenderTable" />
 			</ThreePartBitmap>
 
 			<GuiElement profile="ingameMenuNXTenantFarmerFooterBox">
-
-				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp"/>
-
-				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="10px 0px" size="200px 32px" text="$l10n_ui_lease_summary"/>
-
-				<!-- Available (unowned / NPC) Fields -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="220px 0px" size="160px 32px" text="$l10n_ui_lease_available_fields"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="390px 0px" size="80px 32px" id="leaseAvailableCount" textColor="1 0.8 0 1"/>
-
-				<!-- Available Area -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="480px 0px" size="160px 32px" text="$l10n_ui_lease_available_area"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="650px 0px" size="120px 32px" id="leaseAvailableArea" textColor="1 0.8 0 1"/>
-
-				<!-- NPC Fields -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="780px 0px" size="150px 32px" text="$l10n_ui_lease_npc_fields"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="940px 0px" size="80px 32px" id="leaseNpcCount"/>
-
-				<!-- NPC Area -->
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1030px 0px" size="130px 32px" text="$l10n_ui_lease_npc_area"/>
-				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="1170px 0px" size="120px 32px" id="leaseNpcArea"/>
-
+				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp" />
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="10px 0px" size="1280px 32px" id="tdFootHelp" text="$l10n_nxt_tenders_help"/>
 			</GuiElement>
-
 		</GuiElement>
 
-	
-		<!-- PAGE 2: Tenant Manager — fields you LEASE from NPCs (top) + fields you RENT OUT to NPCs (bottom) -->
-		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="rentedFieldsPage" name="layout">
+		<!-- ================================================================ -->
+		<!-- PAGE 3: Tenancies — land you rent (top), land you let (bottom)    -->
+		<!-- ================================================================ -->
+		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="pageTenancies" name="layout">
 
-			<!-- ============================================================ -->
-			<!-- SECTION 1: Fields you are leasing FROM an NPC                -->
-			<!-- ============================================================ -->
-
+			<Text profile="nxTenantFarmerSectionTitle" position="0px 0px" text="$l10n_nxt_section_rent_in"/>
 			<GuiElement profile="fs25_statisticsHeaderBox" position="0px -30px">
-
-				<!-- Column Headers for Leased (Rented FROM NPC) Fields -->
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="65px 28px" text="$l10n_ui_header_field_num" id="rentedFieldNumHeader" textAlignment="center"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="70px 0px" size="120px 28px" text="$l10n_ui_header_owner"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="195px 0px" size="120px 28px" text="$l10n_ui_header_tenant"/>
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="320px 0px" size="155px 28px" text="$l10n_ui_header_farmland_area" id="rentedFarmlandAreaHeader" textAlignment="center"/>
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="480px 0px" size="130px 28px" text="$l10n_ui_header_field_area" id="rentedFieldAreaHeader" textAlignment="center"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="645px 0px" size="120px 28px" text="$l10n_ui_header_crop"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="770px 0px" size="180px 28px" text="$l10n_ui_header_crop_state"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="955px 0px" size="145px 28px" text="$l10n_ui_header_rent_cost" textAlignment="center"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1105px 0px" size="165px 28px" text="$l10n_ui_header_duration" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="65px 28px" text="$l10n_nxt_col_field" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="70px 0px" size="200px 28px" text="$l10n_nxt_col_landlord"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="275px 0px" size="130px 28px" text="$l10n_nxt_col_type"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="410px 0px" size="100px 28px" text="$l10n_nxt_col_field_area"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="515px 0px" size="140px 28px" text="$l10n_nxt_col_rent_year"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="695px 0px" size="120px 28px" text="$l10n_nxt_col_crop"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="820px 0px" size="220px 28px" text="$l10n_nxt_col_status"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1045px 0px" size="150px 28px" text="$l10n_nxt_col_next_rent"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1200px 0px" size="90px 28px" text="$l10n_nxt_col_term"/>
 				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
-
 			</GuiElement>
 
-			<SmoothList profile="ingameMenuNXTenantFarmerListHalf" id="rentedFieldsTable" position="0px -60px">
-
+			<SmoothList profile="ingameMenuNXTenantFarmerListHalf" id="rentInTable" position="0px -60px">
 				<ListItem profile="ingameMenuNXTenantFarmerListItem">
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="65px 32px" name="rentedFieldName" textAlignment="center"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="70px 0px" size="120px 32px" name="rentedLandlord"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="195px 0px" size="120px 32px" name="rentedTenant" textColor="0 1 0 1"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="320px 0px" size="155px 32px" name="rentedFarmlandArea" textAlignment="center"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="480px 0px" size="130px 32px" name="rentedFieldArea" textAlignment="center"/>
-					<Bitmap position="615px 4px" size="24px 24px" name="rentedFtIcon"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="645px 0px" size="120px 32px" name="rentedCrop"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="770px 0px" size="180px 32px" name="rentedCropState"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="955px 0px" size="145px 32px" name="rentedRentCost" textAlignment="center" textColor="1 0.4 0.4 1"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1105px 0px" size="165px 32px" name="rentedDuration" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="65px 32px" name="tnField" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="70px 0px" size="200px 32px" name="tnParty"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="275px 0px" size="130px 32px" name="tnType"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="410px 0px" size="100px 32px" name="tnArea"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="515px 0px" size="140px 32px" name="tnRent" textColor="1 0.4 0.4 1"/>
+					<Bitmap position="665px 4px" size="24px 24px" name="tnIcon"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="695px 0px" size="120px 32px" name="tnCrop"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="820px 0px" size="220px 32px" name="tnStatus"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1045px 0px" size="150px 32px" name="tnNext"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1200px 0px" size="90px 32px" name="tnTerm"/>
 				</ListItem>
-
 			</SmoothList>
-
 			<ThreePartBitmap profile="ingameMenuNXTenantFarmerListSliderBox" position="0px -60px">
-				<Slider profile="fs25_listSlider" dataElementId="rentedFieldsTable"/>
+				<Slider profile="fs25_listSlider" dataElementId="rentInTable"/>
 			</ThreePartBitmap>
 
-			<!-- Lease summary sub-footer removed - stats moved to main footer below -->
-
-			<!-- ============================================================ -->
-			<!-- SECTION 2: Fields you are renting OUT to NPCs                -->
-			<!-- ============================================================ -->
-
+			<Text profile="nxTenantFarmerSectionTitle" position="0px -310px" text="$l10n_nxt_section_let_out"/>
 			<GuiElement profile="fs25_statisticsHeaderBox" position="0px -340px">
-
-				<!-- Column Headers for Rented Out fields -->
-				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="65px 28px" text="$l10n_ui_header_field_num" textAlignment="center"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="70px 0px" size="120px 28px" text="$l10n_ui_header_owner"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="195px 0px" size="120px 28px" text="$l10n_ui_header_tenant"/>
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="320px 0px" size="155px 28px" text="$l10n_ui_header_farmland_area" textAlignment="center"/>
-				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="480px 0px" size="130px 28px" text="$l10n_ui_header_field_area" textAlignment="center"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="645px 0px" size="120px 28px" text="$l10n_ui_header_crop"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="770px 0px" size="180px 28px" text="$l10n_ui_header_crop_state"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="955px 0px" size="145px 28px" text="$l10n_ui_header_rental_income" textAlignment="center"/>
-				<Text profile="ingameMenuNXTenantFarmerHeader" position="1105px 0px" size="165px 28px" text="$l10n_ui_header_tenancy_duration" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="65px 28px" text="$l10n_nxt_col_field" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="70px 0px" size="200px 28px" text="$l10n_nxt_col_tenant"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="275px 0px" size="130px 28px" text="$l10n_nxt_col_type"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="410px 0px" size="100px 28px" text="$l10n_nxt_col_field_area"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRight" position="515px 0px" size="140px 28px" text="$l10n_nxt_col_rent_year"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="695px 0px" size="120px 28px" text="$l10n_nxt_col_crop"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="820px 0px" size="220px 28px" text="$l10n_nxt_col_status"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1045px 0px" size="150px 28px" text="$l10n_nxt_col_next_rent"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1200px 0px" size="90px 28px" text="$l10n_nxt_col_term"/>
 				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
-
 			</GuiElement>
 
-			<SmoothList profile="ingameMenuNXTenantFarmerListHalf" id="rentedOutFieldsTable" position="0px -370px">
-
+			<SmoothList profile="ingameMenuNXTenantFarmerListHalf" id="letOutTable" position="0px -370px">
 				<ListItem profile="ingameMenuNXTenantFarmerListItem">
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="65px 32px" name="rentedOutFieldName" textAlignment="center"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="70px 0px" size="120px 32px" name="rentedOutOwner"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="195px 0px" size="120px 32px" name="rentedOutTenant"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="320px 0px" size="155px 32px" name="rentedOutFarmlandArea" textAlignment="center"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="480px 0px" size="130px 32px" name="rentedOutFieldArea" textAlignment="center"/>
-					<Bitmap position="615px 4px" size="24px 24px" name="rentedOutFtIcon"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="645px 0px" size="120px 32px" name="rentedOutCrop"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="770px 0px" size="180px 32px" name="rentedOutCropState"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="955px 0px" size="145px 32px" name="rentedOutIncome" textAlignment="center" textColor="0 1 0 1"/>
-					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1105px 0px" size="165px 32px" name="rentedOutDuration" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="65px 32px" name="tnField" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="70px 0px" size="200px 32px" name="tnParty"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="275px 0px" size="130px 32px" name="tnType"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="410px 0px" size="100px 32px" name="tnArea"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="515px 0px" size="140px 32px" name="tnRent" textColor="0 1 0 1"/>
+					<Bitmap position="665px 4px" size="24px 24px" name="tnIcon"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="695px 0px" size="120px 32px" name="tnCrop"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="820px 0px" size="220px 32px" name="tnStatus"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1045px 0px" size="150px 32px" name="tnNext"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="1200px 0px" size="90px 32px" name="tnTerm"/>
 				</ListItem>
-
 			</SmoothList>
-
 			<ThreePartBitmap profile="ingameMenuNXTenantFarmerListSliderBox" position="0px -370px">
-				<Slider profile="fs25_listSlider" dataElementId="rentedOutFieldsTable"/>
+				<Slider profile="fs25_listSlider" dataElementId="letOutTable"/>
 			</ThreePartBitmap>
 
-			<!-- Combined footer: exact original style, hardcoded pixel positions, two columns -->
-			<GuiElement profile="ingameMenuNXTenantFarmerFooterBoxDouble">
-
-				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px 50px"/>
-
-				<!-- LEFT COLUMN: Fields leased FROM an NPC (you pay) -->
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px 75px" text="$l10n_ui_tenant_summary"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px 55px" text="$l10n_ui_monthly_rent"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px 35px" text="$l10n_ui_leased_fields"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="20px -5px" text="$l10n_ui_total_paid"/>
-
-				<Text profile="ingameMenuNXTenantFarmerFooterValueLeft" position="420px 75px" size="200px 24px" id="tenantFieldsCount"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterValueLeft" position="420px 55px" size="200px 24px" id="tenantMonthlyRent"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterValueLeft" position="420px 35px" size="200px 24px" id="tenantTotalArea"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterValueLeft" position="420px -5px" size="200px 24px" id="tenantTotalPaid"/>
-
-				<!-- RIGHT COLUMN: Fields rented OUT to an NPC (you earn) -->
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="720px 75px" text="$l10n_ui_rented_out_summary"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="720px 55px" text="$l10n_ui_monthly_income"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="720px 35px" text="$l10n_ui_rented_out_fields"/>
-				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -30px"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterLabel" position="720px -5px" text="$l10n_ui_total_earned"/>
-
-				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px 75px" id="rentedOutCount"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px 55px" id="totalRentalIncome"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px 35px" id="rentedOutTotalArea"/>
-				<Text profile="ingameMenuNXTenantFarmerFooterValue" position="-20px -5px" id="totalRentalEarned"/>
-
+			<GuiElement profile="ingameMenuNXTenantFarmerFooterBox">
+				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp" />
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="10px 0px" size="170px 32px" text="$l10n_nxt_foot_rent_payable"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="180px 0px" size="160px 32px" id="tnFootPayable" textColor="1 0.4 0.4 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="360px 0px" size="170px 32px" text="$l10n_nxt_foot_rent_roll"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="530px 0px" size="160px 32px" id="tnFootReceivable" textColor="0 1 0 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="710px 0px" size="130px 32px" text="$l10n_nxt_foot_arrears"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="840px 0px" size="150px 32px" id="tnFootArrears" textColor="1 0.4 0.4 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="1010px 0px" size="140px 32px" text="$l10n_nxt_foot_received"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="1150px 0px" size="140px 32px" id="tnFootReceived"/>
 			</GuiElement>
-
 		</GuiElement>
 
-    </GuiElement>
+		<!-- ================================================================ -->
+		<!-- PAGE 4: Land to Let — the NPC letting market                      -->
+		<!-- ================================================================ -->
+		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="pageMarket" name="layout">
+
+			<GuiElement profile="fs25_statisticsHeaderBox">
+				<Button profile="ingameMenuNXTenantFarmerHeader" position="0px 0px" size="70px 32px" text="$l10n_nxt_col_field" onClick="onClickSortMarketNumber" textAlignment="center"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="80px 0px" size="200px 32px" text="$l10n_nxt_col_landlord"/>
+				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="290px 0px" size="110px 32px" text="$l10n_nxt_col_field_area" onClick="onClickSortMarketArea"/>
+				<Button profile="ingameMenuNXTenantFarmerHeader" position="440px 0px" size="140px 32px" text="$l10n_nxt_col_crop" onClick="onClickSortMarketCrop"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="590px 0px" size="230px 32px" text="$l10n_nxt_col_crop_state"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="830px 0px" size="110px 32px" text="$l10n_nxt_col_term"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="950px 0px" size="150px 32px" text="$l10n_nxt_col_payment"/>
+				<Button profile="ingameMenuNXTenantFarmerHeaderRight" position="1110px 0px" size="170px 32px" text="$l10n_nxt_col_asking" onClick="onClickSortMarketRent"/>
+				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
+			</GuiElement>
+
+			<SmoothList profile="ingameMenuNXTenantFarmerList" id="marketTable">
+				<ListItem profile="ingameMenuNXTenantFarmerListItem">
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="0px 0px" size="70px 32px" name="mkField" textAlignment="center"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="80px 0px" size="200px 32px" name="mkLandlord"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="290px 0px" size="110px 32px" name="mkArea"/>
+					<Bitmap position="410px 4px" size="24px 24px" name="mkIcon"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="440px 0px" size="140px 32px" name="mkCrop"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="590px 0px" size="230px 32px" name="mkCropState"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="830px 0px" size="110px 32px" name="mkTerm"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellLeft" position="950px 0px" size="150px 32px" name="mkPayment"/>
+					<Text profile="ingameMenuNXTenantFarmerRowCellRight" position="1110px 0px" size="170px 32px" name="mkRent"/>
+				</ListItem>
+			</SmoothList>
+
+			<ThreePartBitmap profile="ingameMenuNXTenantFarmerListSliderBox">
+				<Slider profile="fs25_listSlider" dataElementId="marketTable"/>
+			</ThreePartBitmap>
+
+			<GuiElement profile="ingameMenuNXTenantFarmerFooterBox">
+				<ThreePartBitmap profile="fs25_lineSeparatorTop" position="0px -15dp"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="10px 0px" size="180px 32px" text="$l10n_nxt_foot_on_market"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="190px 0px" size="170px 32px" id="mkFootCount" textColor="1 0.8 0 1"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="380px 0px" size="200px 32px" text="$l10n_nxt_foot_rent_index"/>
+				<Text profile="ingameMenuNXTenantFarmerHeaderRightBright" position="580px 0px" size="100px 32px" id="mkFootIndex"/>
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="700px 0px" size="590px 32px" id="mkFootHelp" text="$l10n_nxt_market_help"/>
+			</GuiElement>
+		</GuiElement>
+
+		<!-- ================================================================ -->
+		<!-- PAGE 5: Settings                                                  -->
+		<!-- ================================================================ -->
+		<GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="pageSettings" name="layout">
+
+			<GuiElement profile="fs25_statisticsHeaderBox">
+				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="0px 0px" size="600px 32px" text="$l10n_nxt_settings_tenancy"/>
+				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
+			</GuiElement>
+
+			<GuiElement profile="nxTenantFarmerSettingsRow" position="0px -50px">
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="40px 0px" size="700px 32px" text="$l10n_nxt_setting_rent_level"/>
+				<Button profile="nxTenantFarmerSettingArrow" position="800px 0px" text="&lt;" onClick="onClickRentYieldDec"/>
+				<Text profile="nxTenantFarmerSettingValue" position="850px 0px" id="settingRentYieldValue"/>
+				<Button profile="nxTenantFarmerSettingArrow" position="940px 0px" text="&gt;" onClick="onClickRentYieldInc"/>
+			</GuiElement>
+
+			<GuiElement profile="nxTenantFarmerSettingsRow" position="0px -95px">
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="40px 0px" size="700px 32px" text="$l10n_nxt_setting_notice"/>
+				<Button profile="nxTenantFarmerSettingArrow" position="800px 0px" text="&lt;" onClick="onClickNoticeDec"/>
+				<Text profile="nxTenantFarmerSettingValue" position="850px 0px" id="settingNoticeValue"/>
+				<Button profile="nxTenantFarmerSettingArrow" position="940px 0px" text="&gt;" onClick="onClickNoticeInc"/>
+			</GuiElement>
+
+			<GuiElement profile="nxTenantFarmerSettingsRow" position="0px -140px">
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="40px 0px" size="700px 32px" text="$l10n_nxt_setting_risk"/>
+				<Button profile="nxTenantFarmerSettingButton" position="800px 0px" id="settingRiskButton" onClick="onClickToggleRisk"/>
+			</GuiElement>
+
+			<GuiElement profile="nxTenantFarmerSettingsRow" position="0px -185px">
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="40px 0px" size="700px 32px" text="$l10n_nxt_setting_tenant_contracts"/>
+				<Button profile="nxTenantFarmerSettingButton" position="800px 0px" id="settingContractsButton" onClick="onClickToggleContracts"/>
+			</GuiElement>
+
+			<GuiElement profile="fs25_statisticsHeaderBox" position="0px -240px">
+				<Text profile="ingameMenuNXTenantFarmerHeaderBright" position="0px 0px" size="600px 32px" text="$l10n_nxt_settings_ai"/>
+				<ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -2dp"/>
+			</GuiElement>
+
+			<GuiElement profile="nxTenantFarmerSettingsRow" position="0px -290px">
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="40px 0px" size="700px 32px" text="$l10n_nxt_setting_auto_ai"/>
+				<Button profile="nxTenantFarmerSettingButton" position="800px 0px" id="settingAutoEnableButton" onClick="onClickToggleAutoEnable"/>
+			</GuiElement>
+
+			<GuiElement profile="nxTenantFarmerSettingsRow" position="0px -335px">
+				<Text profile="ingameMenuNXTenantFarmerHeader" position="40px 0px" size="700px 32px" text="$l10n_nxt_setting_workers"/>
+				<Button profile="nxTenantFarmerSettingArrow" position="800px 0px" text="&lt;" onClick="onClickDecrementWorkers"/>
+				<Text profile="nxTenantFarmerSettingValue" position="850px 0px" id="settingWorkersValue"/>
+				<Button profile="nxTenantFarmerSettingArrow" position="940px 0px" text="&gt;" onClick="onClickIncrementWorkers"/>
+			</GuiElement>
+
+			<Text profile="nxTenantFarmerSettingsHelpText" position="40px -390px" id="settingHelpText" text="$l10n_nxt_settings_help"/>
+		</GuiElement>
+
+	</GuiElement>
 
 </GUI>

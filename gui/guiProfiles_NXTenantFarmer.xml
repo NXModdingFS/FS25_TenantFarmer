@@ -145,6 +145,62 @@
         <textColor value="$preset_colorWhite" />
     </Profile>
 
+    <!-- Settings page row container - top-anchored so child positions are
+         interpreted as "Y px below the top of the page" (loose Text/Button
+         elements would otherwise default to bottom-anchored). -->
+    <Profile name="nxTenantFarmerSettingsRow" extends="emptyPanel" with="anchorTopStretchingX pivotTopLeft">
+        <size value="100% 40px"/>
+    </Profile>
+
+    <!-- Section title anchored to the top of a page (Tenancies tab). -->
+    <Profile name="nxTenantFarmerSectionTitle" extends="ingameMenuNXTenantFarmerHeaderBright" with="anchorTopStretchingX pivotTopLeft">
+        <size value="100% 28px"/>
+    </Profile>
+
+    <!-- Multi-line help text at the bottom of the settings page. -->
+    <Profile name="nxTenantFarmerSettingsHelpText" extends="baseReference" with="anchorTopStretchingX pivotTopLeft">
+        <size value="100% 80px"/>
+        <textSize value="14px"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="left"/>
+        <textWrapWidth value="1100px"/>
+    </Profile>
+
+    <!-- Settings page buttons (toggles + arrow steppers) -->
+    <Profile name="nxTenantFarmerSettingButton" extends="baseReference">
+        <size value="160px 32px"/>
+        <imageColor                value="0.15 0.15 0.15 1"/>
+        <imageHighlightedColor     value="0.0227 0.5346 0.8519 0.8"/>
+        <imageSelectedColor        value="0.0227 0.5346 0.8519 1"/>
+        <imageFocusedColor         value="0.0227 0.5346 0.8519 1"/>
+        <imageDisabledColor        value="0.1 0.1 0.1 0.5"/>
+        <textSize                  value="16px"/>
+        <textBold                  value="true"/>
+        <textUpperCase             value="true"/>
+        <textAlignment             value="center"/>
+        <textColor                 value="$preset_colorWhite"/>
+        <textFocusedColor          value="$preset_colorWhite"/>
+        <textHighlightedColor      value="$preset_colorWhite"/>
+        <textSelectedColor         value="$preset_colorWhite"/>
+        <textDisabledColor         value="$preset_colorDisabled"/>
+    </Profile>
+
+    <!-- Smaller variant used for the < / > arrow steppers -->
+    <Profile name="nxTenantFarmerSettingArrow" extends="nxTenantFarmerSettingButton">
+        <size value="40px 32px"/>
+        <textSize value="20px"/>
+    </Profile>
+
+    <!-- Display-only value box that sits between the arrow buttons -->
+    <Profile name="nxTenantFarmerSettingValue" extends="baseReference">
+        <size value="80px 32px"/>
+        <imageColor      value="0 0 0 0.25"/>
+        <textSize        value="18px"/>
+        <textBold        value="true"/>
+        <textAlignment   value="center"/>
+        <textColor       value="$preset_colorWhite"/>
+    </Profile>
+
     <!-- Dialog Styles -->
     <Profile name="nxTenantFarmerDialogFrame" extends="fs25_dialogBg">
         <size value="700px 850px"/>
