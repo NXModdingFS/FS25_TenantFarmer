@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-  <author>NX Modding</author>	
-  <version>1.0.0.0</version>
+  <author>NX Modding</author>
+  <version>0.1.0.0</version>
 
   <title>
     <en>NX Tenant Farmer</en>
@@ -9,15 +9,36 @@
 
   <description>
     <en><![CDATA[
-Tenant Farmer System for Farming Simulator 25
-]]></en>
+Real agricultural tenancies for Farming Simulator 25.
 
+LET YOUR LAND
+- Advertise a field and NPC farmers send tenders over the following days.
+- Every applicant is a different farmer, rated for reliability, farming skill and husbandry. High bidders are more likely to fall behind.
+- Choose cash rent, crop share (33/40/50 %, input costs shared) or a flexible lease (base rent plus a bonus in good years).
+- Rent is paid in advance on the quarter days: monthly, quarterly, half-yearly (Lady Day and Michaelmas) or yearly at Michaelmas.
+- Tenants can fall into arrears. You can serve a two-month notice to pay, and a tenant who never pays walks away.
+- Tenants post field contracts on your land. Helping them improves the relationship, so they pay more reliably and accept rent reviews.
+
+RENT LAND IN
+- NPC landlords put land on the letting market at Lady Day and Michaelmas, with their own terms.
+
+THE RULES OF A REAL TENANCY
+- Fixed terms (1, 3, 5 or 10 years) that roll on year to year afterwards.
+- Open-market rent reviews every three years.
+- Notice to quit must be served in time and expires on a term date (6-24 months, configurable).
+- Surrender by agreement costs a premium.
+- At the end, the accounts are settled: deposit, arrears, dilapidations for poor husbandry, and tenant right for crops left in the ground.
+
+Market rents blend land value (default 3 % a year) with the productive value of the land.
+Tenant crews: if you leave a job your tenant needs doing, they bring in their own crew and you can watch them work. No other mod is needed.
+Multiplayer: server-authoritative, with full sync.
+]]></en>
   </description>
 
   <iconFilename>icon_TenantFarmer.dds</iconFilename>
   <l10n filenamePrefix="languages/l10n" />
-  <multiplayer supported="true"/>	
-  <extraSourceFiles>	
+  <multiplayer supported="true"/>
+  <extraSourceFiles>
     <sourceFile filename="NXTenantSystem.lua" />
   </extraSourceFiles>
 </modDesc>

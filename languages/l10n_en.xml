@@ -1,147 +1,241 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <l10n>
-    <translationContributers>
-    </translationContributers>
-    
     <texts>
-        <!-- Main Menu Title -->
-        <text name="ui_farmOverview" text="Tenant Farmer Co."/>
-        
-        <!-- Tab Names -->
-        <text name="ui_tab_fields" text="Owned Fields"/>
-        <text name="ui_tab_lease_manager" text="Lease Fields"/>
-        <text name="ui_tab_rented_fields" text="Tenant Manager"/>
-        
-        <!-- Balance Display -->
-        <text name="ui_balance" text="Balance"/>
-        
-        <!-- Column Headers - Field Overview Page -->
-        <text name="ui_header_field_num" text="Nr."/>
-        <text name="ui_header_owner" text="Owner"/>
-        <text name="ui_header_farmland_area" text="Farmland Area"/>
-        <text name="ui_header_field_area" text="Field Area"/>
-        <text name="ui_header_crop" text="Crop"/>
-        <text name="ui_header_crop_state" text="Crop State"/>
-        <text name="ui_header_rental_income" text="Rental Income"/>
-        <text name="ui_header_lease_costs" text="Lease Costs"/>
-        
-        <!-- Footer - Field Page -->
-        <text name="ui_field_summary" text="SUMMARY"/>
-        <text name="ui_your_fields" text="Your Fields:"/>
-        <text name="ui_your_area" text="Your Area:"/>
-        <text name="ui_total_fields" text="Total Fields:"/>
-        <text name="ui_total_area" text="Total Area:"/>
-        
-        <!-- Column Headers - Rented Fields Page -->
-        <text name="ui_header_landlord" text="Landlord"/>
-        <text name="ui_header_tenant" text="Tenant"/>
-        <text name="ui_header_rent_cost" text="Rent Cost"/>
-        <text name="ui_header_rent_period" text="Rent Period"/>
-        <text name="ui_header_rent_remaining" text="Time Remaining"/>
-        <text name="ui_header_duration" text="Duration"/>
-        
-        <!-- Footer - Rented Fields Page (Tenant Manager) -->
-        <text name="ui_tenant_summary" text="TENANT SUMMARY"/>
-        <text name="ui_leased_fields" text="Leased Fields:"/>
-        <text name="ui_leased_area" text="Leased Area:"/>
-        <text name="ui_monthly_rent" text="Monthly Rent:"/>
-        <text name="ui_total_paid" text="Total Paid:"/>
-        
-        <!-- Time Units -->
-        <text name="ui_month" text="month"/>
-        <text name="ui_months" text="months"/>
+        <!-- General -->
+        <text name="nxt_title" text="Tenant Farmer"/>
+        <text name="nxt_you" text="You"/>
+        <text name="nxt_npc_estate" text="Local Estate"/>
+        <text name="nxt_landlord" text="landlord"/>
+        <text name="nxt_tenant" text="tenant"/>
+        <text name="nxt_on" text="ON"/>
+        <text name="nxt_off" text="OFF"/>
+        <text name="nxt_per_year" text="/yr"/>
+        <text name="nxt_one_month" text="1 month"/>
+        <text name="nxt_n_months" text="%d months"/>
+        <text name="nxt_one_year" text="1 year"/>
+        <text name="nxt_n_years" text="%d years"/>
+        <text name="nxt_this_month" text="this month"/>
+        <text name="nxt_months_ago" text="%d mo ago"/>
+        <text name="nxt_periodic" text="Year-to-year"/>
+        <text name="nxt_at_harvest" text="At harvest"/>
+        <text name="nxt_share_pct" text="%d%% crop share"/>
 
-        <!-- Footer - Lease Manager Page -->
-        <text name="ui_lease_summary" text="SUMMARY"/>
-        <text name="ui_lease_available_fields" text="Available:"/>
-        <text name="ui_lease_available_area" text="Available Area:"/>
-        <text name="ui_lease_npc_fields" text="NPC Fields:"/>
-        <text name="ui_lease_npc_area" text="NPC Area:"/>
-        
-        <!-- Common -->
-        <text name="ui_refresh" text="Refresh"/>
-        <text name="ui_lease_field" text="Lease Field"/>
-        
-        <!-- Lease Dialog Messages -->
-        <text name="ui_lease_no_selection" text="Please select a field to lease first."/>
-        <text name="ui_lease_already_leased" text="This field is already leased!"/>
-        <text name="ui_lease_insufficient_funds" text="Insufficient funds for the first month's payment."/>
-        <text name="ui_lease_confirm_title" text="Lease Field"/>
-        <text name="ui_lease_confirm_text" text="Do you want to lease field %s for %s per month?"/>
-        <text name="ui_lease_success" text="Successfully leased field %s for %s/month!"/>
-        <text name="ui_lease_failed" text="Failed to create lease. This field may already be leased."/>
-        
-        <!-- Terminate Lease Dialog Messages -->
-        <text name="ui_terminate_lease" text="Terminate Lease"/>
-        <text name="ui_terminate_no_selection" text="Please select a leased field to terminate."/>
-        <text name="ui_terminate_confirm_title" text="Terminate Lease"/>
-        <text name="ui_terminate_confirm_text" text="Do you want to terminate the lease for %s? The field will be returned to its owner."/>
-        <text name="ui_terminate_success" text="Successfully terminated lease for %s. The field has been returned to its owner."/>
-        <text name="ui_terminate_failed" text="Failed to terminate lease."/>
+        <!-- Tabs -->
+        <text name="nxt_tab_my_land" text="My Land"/>
+        <text name="nxt_tab_tenders" text="Tenders"/>
+        <text name="nxt_tab_tenancies" text="Tenancies"/>
+        <text name="nxt_tab_market" text="Land to Let"/>
+        <text name="nxt_tab_settings" text="Settings"/>
 
-        <!-- ================================================================ -->
-        <!-- Rent Manager - Rent Out to NPC                                   -->
-        <!-- ================================================================ -->
+        <!-- Columns -->
+        <text name="nxt_col_field" text="Field"/>
+        <text name="nxt_col_status" text="Status"/>
+        <text name="nxt_col_field_area" text="Field Area"/>
+        <text name="nxt_col_crop" text="Crop"/>
+        <text name="nxt_col_crop_state" text="Crop State"/>
+        <text name="nxt_col_rent_year" text="Rent / Year"/>
+        <text name="nxt_col_term" text="Term Left"/>
+        <text name="nxt_col_applicant" text="Applicant"/>
+        <text name="nxt_col_type" text="Rent Type"/>
+        <text name="nxt_col_offer" text="Offer / Year"/>
+        <text name="nxt_col_payment" text="Rent Paid"/>
+        <text name="nxt_col_deposit" text="Deposit"/>
+        <text name="nxt_col_reliability" text="Pays"/>
+        <text name="nxt_col_skill" text="Skill"/>
+        <text name="nxt_col_expires" text="Expires"/>
+        <text name="nxt_col_landlord" text="Landlord"/>
+        <text name="nxt_col_tenant" text="Tenant"/>
+        <text name="nxt_col_next_rent" text="Next Rent"/>
+        <text name="nxt_col_asking" text="Asking Rent"/>
+
+        <!-- Sections / footers -->
+        <text name="nxt_section_rent_in" text="Land you rent from NPC landlords"/>
+        <text name="nxt_section_let_out" text="Land you let to NPC tenants"/>
+        <text name="nxt_foot_in_hand" text="In hand:"/>
+        <text name="nxt_foot_let" text="Let:"/>
+        <text name="nxt_foot_rent_roll" text="Rent roll:"/>
+        <text name="nxt_foot_advertised" text="Advertised:"/>
+        <text name="nxt_foot_rent_payable" text="Rent payable:"/>
+        <text name="nxt_foot_arrears" text="Arrears:"/>
+        <text name="nxt_foot_received" text="Received:"/>
+        <text name="nxt_foot_on_market" text="Land to let:"/>
+        <text name="nxt_foot_rent_index" text="Rents since start:"/>
+        <text name="nxt_tenders_help" text="Grades A (best) to D. Pays = how reliably the tenant pays rent on time. Skill = yields. Husbandry and full terms under Details. High bids often come from weaker tenants."/>
+        <text name="nxt_market_help" text="New land to let appears every March and September"/>
 
         <!-- Buttons -->
-        <text name="ui_rent_field" text="Rent Field"/>
-        <text name="ui_terminate_tenancy" text="Terminate Tenancy"/>
+        <text name="nxt_btn_refresh" text="Refresh"/>
+        <text name="nxt_btn_advertise" text="Advertise to Let"/>
+        <text name="nxt_btn_withdraw" text="Withdraw Advert"/>
+        <text name="nxt_btn_details" text="Details"/>
+        <text name="nxt_btn_accept_offer" text="Accept Tender"/>
+        <text name="nxt_btn_reject_offer" text="Decline Tender"/>
+        <text name="nxt_btn_notice" text="Serve Notice"/>
+        <text name="nxt_btn_surrender" text="Negotiate Surrender"/>
+        <text name="nxt_btn_take" text="Take Tenancy"/>
 
-        <!-- Rent Out Dialog Messages -->
-        <text name="ui_rent_no_selection" text="Please select one of your fields to rent out."/>
-        <text name="ui_rent_already_rented" text="This field is already rented out to an NPC."/>
-        <text name="ui_rent_leased_field" text="You cannot rent out a field you are currently leasing from an NPC."/>
-        <text name="ui_rent_confirm_title" text="Rent Out Field"/>
-        <text name="ui_rent_confirm_text" text="Rent out %s to an NPC for %s/month?&#10;The NPC will farm the field and pay you each month."/>
-        <text name="ui_rent_success" text="Field %s is now rented to an NPC for %s/month. You will be paid monthly."/>
-        <text name="ui_rent_failed" text="Failed to rent out the field. Please try again."/>
+        <!-- Status -->
+        <text name="nxt_status_in_hand" text="In hand"/>
+        <text name="nxt_status_no_field" text="No field (not lettable)"/>
+        <text name="nxt_status_let_to" text="Let to %s"/>
+        <text name="nxt_status_advertised" text="Advertised (%d tenders)"/>
+        <text name="nxt_status_fixed" text="Fixed term"/>
+        <text name="nxt_status_periodic" text="Year-to-year"/>
+        <text name="nxt_status_notice" text="Notice: ends in %s"/>
+        <text name="nxt_status_notice_arrears" text="Notice to pay: %s"/>
+        <text name="nxt_status_arrears" text="Arrears %s"/>
+        <text name="nxt_status_crew" text="Crew: %s %d%%"/>
 
-        <!-- Rented-Out Field Column Headers -->
-        <text name="ui_header_npc_tenant" text="NPC Tenant"/>
-        <text name="ui_header_rent_income" text="Rent Income"/>
-        <text name="ui_header_tenancy_duration" text="Tenancy"/>
+        <!-- Rent types / schedules -->
+        <text name="nxt_rent_cash" text="Cash rent"/>
+        <text name="nxt_rent_share" text="Crop share"/>
+        <text name="nxt_rent_flex" text="Flexible"/>
+        <text name="nxt_pay_monthly" text="Monthly"/>
+        <text name="nxt_pay_quarterly" text="Quarter days"/>
+        <text name="nxt_pay_half_yearly" text="Half-yearly"/>
+        <text name="nxt_pay_annual" text="Yearly (Sep)"/>
 
-        <!-- Tenant Manager section labels -->
-        <text name="ui_section_leased_fields" text="Fields You Are Leasing"/>
-        <text name="ui_section_rented_out_fields" text="Fields Rented Out to NPC"/>
+        <!-- Applicant types -->
+        <text name="nxt_arch_established" text="Established local farmer"/>
+        <text name="nxt_arch_young" text="Young new entrant"/>
+        <text name="nxt_arch_expanding" text="Expanding large operator"/>
+        <text name="nxt_arch_neighbour" text="Neighbouring farm"/>
+        <text name="nxt_arch_struggling" text="Hard-pressed farmer"/>
 
-        <!-- Footer - Rented Out Fields -->
-        <text name="ui_rented_out_summary" text="RENTED OUT SUMMARY"/>
-        <text name="ui_rented_out_fields" text="Rented Out:"/>
-        <text name="ui_rented_out_area" text="Rented Area:"/>
-        <text name="ui_monthly_income" text="Monthly Income:"/>
-        <text name="ui_total_earned" text="Total Earned:"/>
+        <!-- Confirmations -->
+        <text name="nxt_confirm_advertise" text="Advertise field %s to let? Market rent is about %s a year. NPC farmers will send tenders over the coming days. The field stays yours until you accept one."/>
+        <text name="nxt_confirm_withdraw" text="Withdraw the advert for field %s? All tenders received will lapse."/>
+        <text name="nxt_confirm_accept" text="Accept this tender? The tenant takes over the land and farms it. Deposit and first rent are paid now."/>
+        <text name="nxt_confirm_reject" text="Decline the tender from %s?"/>
+        <text name="nxt_confirm_notice_out" text="Serve notice to quit on field %s? Notice must expire on a term date, so the tenancy ends in %s."/>
+        <text name="nxt_confirm_notice_in" text="Give your landlord notice on field %s? Notice must expire on a term date, so you hand the land back in %s and keep paying rent until then."/>
+        <text name="nxt_confirm_notice_tenant_right" text="When the tenant leaves you must pay tenant right for any crop still in the ground. Dilapidations are claimed against the deposit."/>
+        <text name="nxt_confirm_notice_arrears" text="%s owes %s in rent arrears. Serve a notice to pay? If the arrears are not paid within %s, the tenancy ends."/>
+        <text name="nxt_confirm_surrender_out" text="Ask %s to surrender field %s now? You pay a surrender premium of %s and tenant right of %s for the growing crop. You can claim %s of dilapidations."/>
+        <text name="nxt_confirm_surrender_in" text="Ask %s to accept your surrender of field %s now? You pay a surrender premium of %s. The landlord pays you tenant right of %s for your growing crop."/>
+        <text name="nxt_confirm_take" text="Take this tenancy? The first rent is paid now, in advance. You cannot sell or sublet the land."/>
 
-        <!-- Terminate Tenancy Dialog Messages -->
-        <text name="ui_terminate_tenancy_no_selection" text="Please select a rented-out field to terminate."/>
-        <text name="ui_terminate_tenancy_confirm_title" text="Terminate Tenancy"/>
-        <text name="ui_terminate_tenancy_confirm_text" text="Terminate the NPC tenancy for %s?&#10;The field will be returned to you immediately."/>
-        <text name="ui_terminate_tenancy_success" text="NPC tenancy for %s has ended. The field has been returned to you."/>
-        <text name="ui_terminate_tenancy_failed" text="Failed to terminate NPC tenancy."/>
+        <!-- Details -->
+        <text name="nxt_det_land_title" text="Field %s: in hand"/>
+        <text name="nxt_det_land_value" text="Land value %s (%s per ha)"/>
+        <text name="nxt_det_field_area" text="Cropped area %s"/>
+        <text name="nxt_det_market_rent" text="Market rent about %s a year (%s per ha)"/>
+        <text name="nxt_det_market_basis" text="Based half on %.1f%% of land value a year and half on %d%% of typical crop revenue, adjusted by the regional rent index."/>
+        <text name="nxt_det_advertised" text="Advertised to let. %d tenders received."/>
+        <text name="nxt_det_how_to_let" text="Use Advertise to Let to invite tenders from NPC farmers."/>
+        <text name="nxt_det_offer_title" text="Tender from %s (%s)"/>
+        <text name="nxt_det_field" text="Field %s, %s cropped"/>
+        <text name="nxt_det_offer_cash" text="Cash rent %s a year"/>
+        <text name="nxt_det_offer_share" text="Crop share: you take %d%% of the crop and pay the same share of seed, fertiliser and sprays. Worth about %s a year"/>
+        <text name="nxt_det_offer_flex" text="Flexible lease: base rent %s a year, plus %d%% of revenue above an average year"/>
+        <text name="nxt_det_vs_market" text="%d%% of market rent (%s)"/>
+        <text name="nxt_det_terms" text="Term %s, rent paid %s in advance"/>
+        <text name="nxt_det_grades" text="Pays on time %s, skill %s, husbandry %s"/>
+        <text name="nxt_det_deposit" text="Security deposit offered: %s"/>
+        <text name="nxt_det_no_deposit" text="No deposit (strong covenant)"/>
+        <text name="nxt_det_first_payment" text="Payable on signing (to the next rent day): %s"/>
+        <text name="nxt_det_let_title" text="Field %s, let to %s (%s)"/>
+        <text name="nxt_det_rent_title" text="Field %s, rented from %s"/>
+        <text name="nxt_det_cash_rent" text="Cash rent %s a year (%s/ha), paid %s"/>
+        <text name="nxt_det_term_fixed" text="Fixed term of %s, %s remaining"/>
+        <text name="nxt_det_term_periodic" text="Year-to-year tenancy, running for %s"/>
+        <text name="nxt_det_next_rent" text="Next rent day: %s, %s"/>
+        <text name="nxt_det_review" text="Next rent review in %s"/>
+        <text name="nxt_det_relationship" text="Relationship %d/100, contracts done for the tenant: %d"/>
+        <text name="nxt_det_money_out" text="Rent received %s, shares/bonus %s, deposit held %s, arrears %s"/>
+        <text name="nxt_det_payments" text="Rent days paid on time: %d, missed: %d"/>
+        <text name="nxt_det_money_in" text="Rent paid so far: %s"/>
+        <text name="nxt_det_notice" text="Notice served by the %s: ends in %s"/>
+        <text name="nxt_det_notice_would_end" text="Notice served today would end the tenancy in %s"/>
+        <text name="nxt_det_exit_out" text="Ending now: surrender premium %s, tenant right %s, dilapidations claim %s"/>
+        <text name="nxt_det_exit_in" text="Leaving now: surrender premium %s, tenant right due to you %s"/>
+        <text name="nxt_det_history" text="Recent history:"/>
+        <text name="nxt_det_listing_title" text="Field %s, to let from %s"/>
+        <text name="nxt_det_listing_expires" text="Offer stays open for %s"/>
+        <text name="nxt_det_listing_rules" text="You cannot sell or sublet the land. Notice is needed to leave, and you get tenant right for any crop you leave behind."/>
 
-        <!-- Growth States (from base game) -->
-        <text name="ui_growthMapCut" text="Cut"/>
-        <text name="ui_growthMapWithered" text="Withered"/>
-        <text name="ui_growthMapGrowing" text="Growing"/>
-        <text name="ui_growthMapReadyToPrepareForHarvest" text="Ready to Prepare"/>
-        <text name="ui_growthMapReadyToHarvest" text="Ready to Harvest"/>
-        
-        <!-- Owner (from base game) -->
-        <text name="ownerYou" text="Your Farm"/>
-        <text name="ownerUnknown" text="Unknown"/>
-        
-        <!-- Tenant Info (for field info display) -->
-        <text name="ui_tenant" text="Tenant"/>
-        <text name="ui_landlord" text="Landlord"/>
-        
-        <!-- Finance Tracking -->
-        <text name="statisticFieldLease" text="Tenancy Lease"/>
-        <text name="moneyTypeFieldLease" text="Tenancy Lease"/>
-        <text name="statisticFieldRent"  text="Rental Income"/>
-        <text name="moneyTypeFieldRent"  text="Rental Income"/>
-        
-        <!-- Error Messages -->
-        <text name="ui_cannotSellLeasedLand" text="Cannot sell leased land. You must terminate the lease first."/>
-        
+        <!-- Messages -->
+        <text name="nxt_msg_not_your_land" text="That land is not yours to let."/>
+        <text name="nxt_msg_no_sublet" text="This land is already under a tenancy. Subletting is not allowed."/>
+        <text name="nxt_msg_no_field" text="Only farmland with a field can be let."/>
+        <text name="nxt_msg_advertised" text="Field %s is advertised to let. Tenders will arrive over the coming days."/>
+        <text name="nxt_msg_withdrawn" text="Advert for field %s withdrawn."/>
+        <text name="nxt_msg_offer_gone" text="That tender is no longer available."/>
+        <text name="nxt_msg_let" text="Field %s is now let to %s. Received on signing: %s."/>
+        <text name="nxt_msg_listing_gone" text="That land is no longer to let."/>
+        <text name="nxt_msg_no_money" text="You need %s for the first rent payment."/>
+        <text name="nxt_msg_taken" text="You are now the tenant of field %s. First rent paid: %s."/>
+        <text name="nxt_msg_notice_already" text="Notice has already been served on this tenancy."/>
+        <text name="nxt_msg_notice_arrears" text="Notice to pay served on field %s. The arrears must be cleared within %s."/>
+        <text name="nxt_msg_notice_served" text="Notice served on field %s. The tenancy ends in %s."/>
+        <text name="nxt_msg_notice_lapsed" text="The arrears on field %s were paid, so the notice has lapsed."/>
+        <text name="nxt_msg_rent_missed" text="%s did not pay the rent for field %s (%s due)."/>
+        <text name="nxt_msg_arrears_paid" text="%s has paid %s of rent arrears."/>
+        <text name="nxt_msg_review" text="Rent review on field %s: %s goes to %s a year."/>
+        <text name="nxt_msg_tenant_notice" text="%s has served notice on field %s. The tenancy ends in %s."/>
+        <text name="nxt_msg_landlord_notice" text="%s wants field %s back and has served notice. You must leave in %s."/>
+        <text name="nxt_msg_share_settled" text="Harvest on field %s (%s, %d%% of an average crop): your share is %s."/>
+        <text name="nxt_msg_flex_settled" text="Harvest on field %s (%s, %d%% of an average crop): flexible rent bonus %s."/>
+        <text name="nxt_msg_new_offer" text="New tender from %s for field %s."/>
+        <text name="nxt_msg_contract_posted" text="Your tenant %s needs help: %s contract on field %s, paying %s."/>
+        <text name="nxt_msg_contract_posted_novalue" text="Your tenant %s needs help: %s contract on field %s. See Contracts for the pay."/>
+        <text name="nxt_msg_contract_thanks" text="%s is grateful for your help on their land."/>
+        <text name="nxt_msg_contract_requested" text="%s has asked for help: %s contract on field %s, paying %s (%d%% over the going rate). Find it in Contracts."/>
+        <text name="nxt_msg_crew_started" text="%s has brought in their own crew for the %s work on field %s."/>
+        <text name="nxt_msg_contract_failed" text="%s is let down: the contract you took on their land was not finished."/>
+        <text name="nxt_hist_contract_requested" text="Asked for help: %s"/>
+        <text name="nxt_hist_contract_failed" text="Contract you took was not finished"/>
+        <text name="nxt_setting_tenant_contracts" text="Tenants ask you for help (field contracts)"/>
+        <text name="nxt_msg_admin_only" text="Only the server admin can change these settings."/>
+
+        <!-- End of tenancy -->
+        <text name="nxt_end_out" text="The tenancy of field %s with %s has ended and the land is back in hand."/>
+        <text name="nxt_end_abandoned" text="%s has walked away from field %s without paying. The land is back in hand."/>
+        <text name="nxt_end_in" text="Your tenancy of field %s has ended. The land returns to %s."/>
+        <text name="nxt_end_deposit_refund" text="Deposit refunded after deductions: %s"/>
+        <text name="nxt_end_recovered" text="Recovered from the outgoing tenant: %s"/>
+        <text name="nxt_end_bad_debt" text="Written off as unrecoverable: %s"/>
+        <text name="nxt_end_dilaps" text="Dilapidations for poor husbandry: %s"/>
+        <text name="nxt_end_tenant_right_paid" text="Tenant right paid for the growing crop: %s"/>
+        <text name="nxt_end_tenant_right_received" text="Tenant right received for your growing crop: %s"/>
+
+        <!-- History -->
+        <text name="nxt_hist_let" text="Let to %s for %s"/>
+        <text name="nxt_hist_taken" text="Rented from %s for %s"/>
+        <text name="nxt_hist_missed" text="Rent of %s not paid"/>
+        <text name="nxt_hist_arrears_paid" text="Arrears of %s paid"/>
+        <text name="nxt_hist_notice_arrears" text="Notice to pay served"/>
+        <text name="nxt_hist_notice_served" text="Notice served, %s"/>
+        <text name="nxt_hist_tenant_notice" text="Tenant served notice"/>
+        <text name="nxt_hist_landlord_notice" text="Landlord served notice"/>
+        <text name="nxt_hist_review" text="Rent reviewed from %s to %s"/>
+        <text name="nxt_hist_surrender" text="Surrendered, premium %s"/>
+        <text name="nxt_hist_abandoned" text="Tenant abandoned the holding"/>
+        <text name="nxt_hist_harvest" text="Harvest: %s at %d%%, settlement %s"/>
+        <text name="nxt_hist_contract_done" text="You helped with a contract"/>
+
+        <!-- HUD -->
+        <text name="nxt_hud_landlord" text="Landlord"/>
+        <text name="nxt_hud_tenant" text="Tenant"/>
+        <text name="nxt_hud_rent" text="Rent"/>
+        <text name="nxt_hud_notice" text="Notice ends in"/>
+
+        <!-- Settings -->
+        <text name="nxt_settings_tenancy" text="Tenancy rules"/>
+        <text name="nxt_setting_rent_level" text="Rent level (% of land value a year)"/>
+        <text name="nxt_setting_notice" text="Notice period"/>
+        <text name="nxt_setting_risk" text="Tenants can fall into arrears"/>
+        <text name="nxt_settings_ai" text="Tenant crews"/>
+        <text name="nxt_setting_auto_ai" text="Tenants bring in their own crews to work let land"/>
+        <text name="nxt_setting_workers" text="Tenant crews working at once"/>
+        <text name="nxt_settings_help" text="Tenants post real field contracts when they need help. Weaker farmers ask more often, and a better relationship means a bigger premium. You get first refusal: a contract a tenant asks you to do waits 12 in-game hours, others 4. After that, the tenant brings in their own crew. When nothing is open, the tenant organises the next job for their own crew, so you can watch your let land being farmed through the seasons. No other mod is needed."/>
+
+        <!-- Finances -->
+        <text name="statisticFieldLease" text="Rent Paid"/>
+        <text name="moneyTypeFieldLease" text="Rent Paid"/>
+        <text name="statisticFieldRent" text="Rent Received"/>
+        <text name="moneyTypeFieldRent" text="Rent Received"/>
+        <text name="statisticTenancyCompensation" text="Tenancy Settlements"/>
+        <text name="moneyTypeTenancyCompensation" text="Tenancy Settlements"/>
     </texts>
 </l10n>
